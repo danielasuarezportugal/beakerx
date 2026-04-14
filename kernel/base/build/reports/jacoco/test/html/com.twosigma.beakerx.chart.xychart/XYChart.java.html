@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>XYChart.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.xychart</a> &gt; <span class="el_source">XYChart.java</span></div><h1>XYChart.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.xychart;
+
+import com.twosigma.beakerx.chart.AbstractChart;
+import com.twosigma.beakerx.chart.ChartToJson;
+import com.twosigma.beakerx.chart.xychart.plotitem.ConstantBand;
+import com.twosigma.beakerx.chart.xychart.plotitem.ConstantLine;
+import com.twosigma.beakerx.chart.xychart.plotitem.Rasters;
+import com.twosigma.beakerx.chart.xychart.plotitem.Text;
+import com.twosigma.beakerx.chart.xychart.plotitem.XYGraphics;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L30">abstract public class XYChart extends AbstractChart {</span>
+
+<span class="nc" id="L32">  private final List&lt;XYGraphics&gt; xyGraphics = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L33">  private final List&lt;ConstantLine&gt; constantLines = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L34">  private final List&lt;ConstantBand&gt; constantBands = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L35">  private final List&lt;Rasters&gt; rasters = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L36">  private final List&lt;Text&gt; texts = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L37">  private boolean xAutoRange = true;</span>
+  private double xLowerBound;
+  private double xUpperBound;
+<span class="nc" id="L40">  private boolean logX = false;</span>
+<span class="nc" id="L41">  private double xLogBase = 10;</span>
+<span class="nc" id="L42">  private Integer lodThreshold = null;</span>
+<span class="nc" id="L43">  private boolean xTickLabelsVisible = true;</span>
+<span class="nc" id="L44">  private boolean yTickLabelsVisible = true;</span>
+
+  public XYChart add(XYGraphics graphics) {
+<span class="nc" id="L47">    graphics.setPlotType(this.getClass());</span>
+<span class="nc" id="L48">    this.xyGraphics.add(graphics);</span>
+<span class="nc" id="L49">    sendModelUpdate(ChartToJson.serializeXYGraphics(this.xyGraphics));</span>
+<span class="nc" id="L50">    return this;</span>
+  }
+
+  public XYChart leftShift(XYGraphics graphics) {
+<span class="nc" id="L54">    return add(graphics);</span>
+  }
+
+  public List&lt;XYGraphics&gt; getGraphics() {
+<span class="nc" id="L58">    return this.xyGraphics;</span>
+  }
+
+  public XYChart add(ConstantLine constantLine) {
+<span class="nc" id="L62">    constantLine.setPlotType(this.getClass());</span>
+<span class="nc" id="L63">    this.constantLines.add(constantLine);</span>
+<span class="nc" id="L64">    sendModelUpdate(ChartToJson.serializeConstantLines(this.constantLines));</span>
+<span class="nc" id="L65">    return this;</span>
+  }
+
+  public XYChart leftShift(ConstantLine constantLine) {
+<span class="nc" id="L69">    return add(constantLine);</span>
+  }
+
+  public List&lt;ConstantLine&gt; getConstantLines() {
+<span class="nc" id="L73">    return constantLines;</span>
+  }
+
+  public XYChart add(ConstantBand constantBand) {
+<span class="nc" id="L77">    this.constantBands.add(constantBand);</span>
+<span class="nc" id="L78">    sendModelUpdate(ChartToJson.serializeConstantBands(this.constantBands));</span>
+<span class="nc" id="L79">    return this;</span>
+  }
+
+  public XYChart leftShift(ConstantBand constantBand) {
+<span class="nc" id="L83">    return add(constantBand);</span>
+  }
+
+  public List&lt;ConstantBand&gt; getConstantBands() {
+<span class="nc" id="L87">    return constantBands;</span>
+  }
+
+  public XYChart add(Text text) {
+<span class="nc" id="L91">    text.setPlotType(this.getClass());</span>
+<span class="nc" id="L92">    this.texts.add(text);</span>
+<span class="nc" id="L93">    sendModelUpdate(ChartToJson.serializeTexts(this.texts));</span>
+<span class="nc" id="L94">    return this;</span>
+  }
+
+  public XYChart leftShift(Text text) {
+<span class="nc" id="L98">    return add(text);</span>
+  }
+
+  public List&lt;Text&gt; getTexts() {
+<span class="nc" id="L102">    return this.texts;</span>
+  }
+
+  public XYChart add(Rasters raster) {
+<span class="nc" id="L106">    this.rasters.add(raster);</span>
+<span class="nc" id="L107">    sendModelUpdate(ChartToJson.serializeRasters(this.rasters));</span>
+<span class="nc" id="L108">    return this;</span>
+  }
+
+  public XYChart leftShift(Rasters raster) {
+<span class="nc" id="L112">    return add(raster);</span>
+  }
+
+  public List&lt;Rasters&gt; getRasters() {
+<span class="nc" id="L116">    return this.rasters;</span>
+  }
+
+  public XYChart add(List items) {
+<span class="nc bnc" id="L120" title="All 2 branches missed.">    for (Object o : items) {</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">      if (o instanceof Rasters) {</span>
+<span class="nc" id="L122">        add((Rasters) o);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">      } else if (o instanceof XYGraphics) {</span>
+<span class="nc" id="L124">        add((XYGraphics) o);</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">      } else if (o instanceof ConstantLine) {</span>
+<span class="nc" id="L126">        add((ConstantLine) o);</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">      } else if (o instanceof ConstantBand) {</span>
+<span class="nc" id="L128">        add((ConstantBand) o);</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">      } else if (o instanceof Text) {</span>
+<span class="nc" id="L130">        add((Text) o);</span>
+      } else {
+<span class="nc" id="L132">        super.add(items);</span>
+      }
+<span class="nc" id="L134">    }</span>
+<span class="nc" id="L135">    return this;</span>
+  }
+
+  public XYChart setXAutoRange(boolean xAutoRange) {
+<span class="nc" id="L139">    this.xAutoRange = xAutoRange;</span>
+<span class="nc" id="L140">    sendModelUpdate(ChartToJson.serializeXAutoRange(this.xAutoRange));</span>
+<span class="nc" id="L141">    return this;</span>
+  }
+
+  public XYChart setxAutoRange(boolean xAutoRange) {
+<span class="nc" id="L145">    return this.setXAutoRange(xAutoRange);</span>
+  }
+
+  public Boolean getXAutoRange() {
+<span class="nc" id="L149">    return this.xAutoRange;</span>
+  }
+
+  public Boolean getxAutoRange() {
+<span class="nc" id="L153">    return getXAutoRange();</span>
+  }
+
+  public XYChart setXBound(double lower, double upper) {
+<span class="nc" id="L157">    this.xAutoRange = false;</span>
+<span class="nc" id="L158">    this.xLowerBound = lower;</span>
+<span class="nc" id="L159">    this.xUpperBound = upper;</span>
+<span class="nc" id="L160">    sendModelUpdate(ChartToJson.serializeXBound(this));</span>
+<span class="nc" id="L161">    return this;</span>
+  }
+
+  public XYChart setxBound(double lower, double upper) {
+<span class="nc" id="L165">    return setXBound(lower, upper);</span>
+  }
+
+  public XYChart setXBound(List&lt;Number&gt; bound) {
+<span class="nc bnc" id="L169" title="All 2 branches missed.">    if (bound.size() != 2) {</span>
+<span class="nc" id="L170">      throw new IllegalArgumentException(&quot;to set the x bound, the list needs to be of size=2&quot;);</span>
+    }
+
+<span class="nc" id="L173">    Number n0 = bound.get(0);</span>
+<span class="nc" id="L174">    Number n1 = bound.get(1);</span>
+<span class="nc" id="L175">    setXBound(n0.doubleValue(), n1.doubleValue());</span>
+<span class="nc" id="L176">    return this;</span>
+  }
+
+  public XYChart setxBound(List&lt;Number&gt; bound) {
+<span class="nc" id="L180">    return this.setXBound(bound);</span>
+  }
+
+  public Double getXLowerBound() {
+<span class="nc" id="L184">    return this.xLowerBound;</span>
+  }
+
+  public Double getxLowerBound() {
+<span class="nc" id="L188">    return getXLowerBound();</span>
+  }
+
+  public Double getXUpperBound() {
+<span class="nc" id="L192">    return this.xUpperBound;</span>
+  }
+
+  public Double getxUpperBound() {
+<span class="nc" id="L196">    return getXUpperBound();</span>
+  }
+
+  public XYChart setLogX(boolean logX) {
+<span class="nc" id="L200">    this.logX = logX;</span>
+<span class="nc" id="L201">    sendModelUpdate(ChartToJson.serializeLogX(this.logX));</span>
+<span class="nc" id="L202">    return this;</span>
+  }
+
+  public Boolean getLogX() {
+<span class="nc" id="L206">    return this.logX;</span>
+  }
+
+  public Double getXLogBase() {
+<span class="nc" id="L210">    return xLogBase;</span>
+  }
+
+  public Double getxLogBase() {
+<span class="nc" id="L214">    return getXLogBase();</span>
+  }
+
+  public XYChart setXLogBase(double xLogBase) {
+<span class="nc" id="L218">    this.xLogBase = xLogBase;</span>
+<span class="nc" id="L219">    sendModelUpdate(ChartToJson.serializeXLogBase(this.xLogBase));</span>
+<span class="nc" id="L220">    return this;</span>
+  }
+
+  public XYChart setxLogBase(double xLogBase) {
+<span class="nc" id="L224">    return this.setXLogBase(xLogBase);</span>
+  }
+
+  public Integer getLodThreshold() {
+<span class="nc" id="L228">    return lodThreshold;</span>
+  }
+
+  public void setLodThreshold(Integer lodThreshold) {
+<span class="nc" id="L232">    this.lodThreshold = lodThreshold;</span>
+<span class="nc" id="L233">    sendModelUpdate(ChartToJson.serializeLodThreshold(this.lodThreshold));</span>
+<span class="nc" id="L234">  }</span>
+
+  public boolean isxTickLabelsVisible() {
+<span class="nc" id="L237">    return xTickLabelsVisible;</span>
+  }
+
+  public boolean isXTickLabelsVisible() {
+<span class="nc" id="L241">    return isxTickLabelsVisible();</span>
+  }
+
+  public void setxTickLabelsVisible(boolean xTickLabelsVisible) {
+<span class="nc" id="L245">    this.xTickLabelsVisible = xTickLabelsVisible;</span>
+<span class="nc" id="L246">    sendModelUpdate(ChartToJson.serializeXTickLabelsVisible(this.xTickLabelsVisible));</span>
+<span class="nc" id="L247">  }</span>
+
+  public void setXTickLabelsVisible(boolean xTickLabelsVisible) {
+<span class="nc" id="L250">    setxTickLabelsVisible(xTickLabelsVisible);</span>
+<span class="nc" id="L251">  }</span>
+
+  public boolean isyTickLabelsVisible() {
+<span class="nc" id="L254">    return yTickLabelsVisible;</span>
+  }
+
+  public boolean isYTickLabelsVisible() {
+<span class="nc" id="L258">    return isyTickLabelsVisible();</span>
+  }
+
+  public void setyTickLabelsVisible(boolean yTickLabelsVisible) {
+<span class="nc" id="L262">    this.yTickLabelsVisible = yTickLabelsVisible;</span>
+<span class="nc" id="L263">    sendModelUpdate(ChartToJson.serializeYTickLabelsVisible(this.yTickLabelsVisible));</span>
+<span class="nc" id="L264">  }</span>
+
+  public void setYTickLabelsVisible(boolean yTickLabelsVisible) {
+<span class="nc" id="L267">    setyTickLabelsVisible(yTickLabelsVisible);</span>
+<span class="nc" id="L268">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

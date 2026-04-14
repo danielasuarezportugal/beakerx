@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NamespaceClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx</a> &gt; <span class="el_source">NamespaceClient.java</span></div><h1>NamespaceClient.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx;
+
+import com.twosigma.beakerx.evaluator.InternalVariable;
+import com.twosigma.beakerx.jvm.object.SimpleEvaluationObject;
+import com.twosigma.beakerx.kernel.ConfigurationFile;
+import com.twosigma.beakerx.kernel.KernelManager;
+import com.twosigma.beakerx.kernel.comm.Buffer;
+import com.twosigma.beakerx.kernel.comm.BxComm;
+import com.twosigma.beakerx.kernel.comm.Comm;
+import com.twosigma.beakerx.kernel.comm.Data;
+import com.twosigma.beakerx.kernel.comm.TargetNamesEnum;
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.SynchronousQueue;
+
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.COMM_MSG;
+
+public class NamespaceClient implements BeakerXClient {
+
+<span class="nc" id="L38">  public static final String NAMESPACE_CLIENT = NamespaceClient.class.getSimpleName() + &quot;.getBeakerX()&quot;;</span>
+
+<span class="nc" id="L40">  private static Map&lt;String, SynchronousQueue&lt;Object&gt;&gt; messagePool = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L41">  private Comm codeCellsComm = null;</span>
+<span class="nc" id="L42">  private Comm tagRunComm = null;</span>
+  private AutotranslationService autotranslationService;
+  private BeakerXJsonSerializer beakerXJsonSerializer;
+  private CommRepository commRepository;
+  private Comm urlArgComm;
+
+<span class="nc" id="L48">  public NamespaceClient(AutotranslationService autotranslationService, BeakerXJsonSerializer beakerXJsonSerializer, CommRepository commRepository) {</span>
+<span class="nc" id="L49">    this.autotranslationService = autotranslationService;</span>
+<span class="nc" id="L50">    this.beakerXJsonSerializer = beakerXJsonSerializer;</span>
+<span class="nc" id="L51">    this.commRepository = commRepository;</span>
+<span class="nc" id="L52">  }</span>
+
+  public static BeakerXClient getBeakerX() {
+<span class="nc" id="L55">    return BeakerXClientManager.get();</span>
+  }
+
+  @Override
+  public void showProgressUpdate(String message, int progress) {
+<span class="nc" id="L60">    SimpleEvaluationObject seo = InternalVariable.getSimpleEvaluationObject();</span>
+<span class="nc" id="L61">    seo.structuredUpdate(message, progress);</span>
+<span class="nc" id="L62">  }</span>
+
+  @Override
+  public void delBeaker() {
+<span class="nc" id="L66">    autotranslationService.close();</span>
+<span class="nc" id="L67">  }</span>
+
+  @Override
+  public Object get(final String name) {
+<span class="nc" id="L71">    String json = autotranslationService.get(name);</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">    if (&quot;undefined&quot;.equals(json)) {</span>
+<span class="nc" id="L73">      throw new RuntimeException(&quot;name '&quot; + name + &quot;' is not defined on the beakerx object&quot;);</span>
+    }
+<span class="nc" id="L75">    return beakerXJsonSerializer.fromJson(json);</span>
+  }
+
+  @Override
+  public String update(String name, Object value) {
+    try {
+<span class="nc" id="L81">      String json = getJson(value);</span>
+<span class="nc" id="L82">      autotranslationService.update(name, json);</span>
+<span class="nc" id="L83">      return json;</span>
+<span class="nc" id="L84">    } catch (Exception e) {</span>
+<span class="nc" id="L85">      throw new RuntimeException(e);</span>
+    }
+  }
+
+  @Override
+  public Object set(String name, Object value) {
+<span class="nc" id="L91">    String json = update(name, value);</span>
+    try {
+<span class="nc" id="L93">      Comm c = commRepository.getOrCreateAutotranslationComm();</span>
+<span class="nc" id="L94">      HashMap&lt;String, Serializable&gt; data = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L95">      HashMap&lt;String, Serializable&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L96">      state.put(&quot;name&quot;, name);</span>
+<span class="nc" id="L97">      state.put(&quot;value&quot;, json);</span>
+<span class="nc" id="L98">      state.put(&quot;sync&quot;, true);</span>
+<span class="nc" id="L99">      data.put(&quot;state&quot;, state);</span>
+<span class="nc" id="L100">      data.put(&quot;buffer_paths&quot;, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L101">      c.send(COMM_MSG, Buffer.EMPTY, new Data(data));</span>
+<span class="nc" id="L102">      return value;</span>
+<span class="nc" id="L103">    } catch (Exception e) {</span>
+<span class="nc" id="L104">      throw new RuntimeException(e);</span>
+    }
+  }
+
+  private String getJson(Object value) {
+<span class="nc" id="L109">    return beakerXJsonSerializer.toJson(value);</span>
+  }
+
+  //TODO : Not Implemented
+  public Object setFast(String name, Object value) {
+<span class="nc" id="L114">    throw new RuntimeException(&quot;This option is not implemented now&quot;);</span>
+  }
+
+  //TODO : Not Implemented
+  public Object unset(String name) {
+<span class="nc" id="L119">    throw new RuntimeException(&quot;This option is not implemented now&quot;);</span>
+  }
+
+  @Override
+  public SynchronousQueue&lt;Object&gt; getMessageQueue(String channel) {
+<span class="nc" id="L124">    SynchronousQueue&lt;Object&gt; result = messagePool.get(channel);</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">    if (result == null) {</span>
+<span class="nc" id="L126">      result = new SynchronousQueue&lt;Object&gt;();</span>
+<span class="nc" id="L127">      messagePool.put(channel, result);</span>
+    }
+<span class="nc" id="L129">    return result;</span>
+  }
+
+  private Comm getCodeCellsComm() {
+<span class="nc bnc" id="L133" title="All 2 branches missed.">    if (codeCellsComm == null) {</span>
+<span class="nc" id="L134">      codeCellsComm = new BxComm(TargetNamesEnum.BEAKER_GETCODECELLS);</span>
+<span class="nc" id="L135">      codeCellsComm.open();</span>
+    }
+<span class="nc" id="L137">    return codeCellsComm;</span>
+  }
+
+  private Comm getTagRunComm() {
+<span class="nc bnc" id="L141" title="All 2 branches missed.">    if (tagRunComm == null) {</span>
+<span class="nc" id="L142">      tagRunComm = new BxComm(TargetNamesEnum.BEAKER_TAG_RUN);</span>
+<span class="nc" id="L143">      tagRunComm.open();</span>
+    }
+<span class="nc" id="L145">    return tagRunComm;</span>
+  }
+
+  @Override
+  public List&lt;CodeCell&gt; getCodeCells(String tagFilter) {
+    // first send message to get cells
+    try {
+<span class="nc" id="L152">      Comm c = getCodeCellsComm();</span>
+<span class="nc" id="L153">      HashMap&lt;String, Serializable&gt; data = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L154">      HashMap&lt;String, Serializable&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L155">      state.put(&quot;name&quot;, &quot;CodeCells&quot;);</span>
+<span class="nc" id="L156">      state.put(&quot;value&quot;, getJson(tagFilter));</span>
+<span class="nc" id="L157">      data.put(&quot;url&quot;, KernelManager.get().getBeakerXServer().getURL() + CODE_CELL_PATH);</span>
+<span class="nc" id="L158">      data.put(&quot;state&quot;, state);</span>
+<span class="nc" id="L159">      data.put(&quot;buffer_paths&quot;, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L160">      c.send(COMM_MSG, Buffer.EMPTY, new Data(data));</span>
+      // block
+<span class="nc" id="L162">      Object cells = getMessageQueue(&quot;CodeCells&quot;).take();</span>
+<span class="nc" id="L163">      return (List&lt;CodeCell&gt;) cells;</span>
+<span class="nc" id="L164">    } catch (Exception e) {</span>
+<span class="nc" id="L165">      throw new RuntimeException(e);</span>
+    }
+  }
+
+  @Override
+  public void runByTag(String tag) {
+<span class="nc" id="L171">    Comm c = getTagRunComm();</span>
+<span class="nc" id="L172">    HashMap&lt;String, Serializable&gt; data = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L173">    HashMap&lt;String, Serializable&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L174">    state.put(&quot;runByTag&quot;, tag);</span>
+<span class="nc" id="L175">    data.put(&quot;state&quot;, state);</span>
+<span class="nc" id="L176">    data.put(&quot;buffer_paths&quot;, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L177">    c.send(COMM_MSG, Buffer.EMPTY, new Data(data));</span>
+<span class="nc" id="L178">  }</span>
+
+  @Override
+  public String getContext() {
+<span class="nc" id="L182">    return this.autotranslationService.getContextAsString();</span>
+  }
+
+  public static NamespaceClient create(String id, ConfigurationFile configurationFile, CommRepository commRepository) {
+<span class="nc" id="L186">    return create(id, configurationFile, new DefaultBeakerXJsonSerializer(), commRepository);</span>
+  }
+
+  public static NamespaceClient create(String id,
+                                       ConfigurationFile configurationFile,
+                                       BeakerXJsonSerializer serializer,
+                                       CommRepository commRepository) {
+<span class="nc bnc" id="L193" title="All 2 branches missed.">    if (configurationFile.getContext().isPresent()) {</span>
+<span class="nc" id="L194">      return new NamespaceClient(AutotranslationServiceImpl.createAsSubkernel(configurationFile.getContext().get()), serializer, commRepository);</span>
+    } else {
+<span class="nc" id="L196">      return new NamespaceClient(AutotranslationServiceImpl.createAsMainKernel(id), serializer, commRepository);</span>
+    }
+  }
+
+  @Override
+  public String urlArg(String argName) {
+    try {
+<span class="nc" id="L203">      Comm c = getUrlArgComm();</span>
+<span class="nc" id="L204">      HashMap&lt;String, Serializable&gt; data = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L205">      HashMap&lt;String, Serializable&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L206">      state.put(&quot;name&quot;, &quot;URL_ARG&quot;);</span>
+<span class="nc" id="L207">      state.put(&quot;arg_name&quot;, argName);</span>
+<span class="nc" id="L208">      data.put(&quot;url&quot;, KernelManager.get().getBeakerXServer().getURL() + URL_ARG);</span>
+<span class="nc" id="L209">      data.put(&quot;type&quot;, &quot;rest&quot;);</span>
+<span class="nc" id="L210">      data.put(&quot;state&quot;, state);</span>
+<span class="nc" id="L211">      data.put(&quot;buffer_paths&quot;, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L212">      c.send(COMM_MSG, Buffer.EMPTY, new Data(data));</span>
+      // block
+<span class="nc" id="L214">      Object argNameValue = getMessageQueue(URL_ARG).take();</span>
+<span class="nc" id="L215">      return (String) argNameValue;</span>
+<span class="nc" id="L216">    } catch (Exception e) {</span>
+<span class="nc" id="L217">      throw new RuntimeException(e);</span>
+    }
+  }
+
+  private Comm getUrlArgComm() {
+<span class="nc bnc" id="L222" title="All 2 branches missed.">    if (urlArgComm == null) {</span>
+<span class="nc" id="L223">      urlArgComm = new BxComm(TargetNamesEnum.BEAKER_GET_URL_ARG);</span>
+<span class="nc" id="L224">      urlArgComm.open();</span>
+    }
+<span class="nc" id="L226">    return urlArgComm;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

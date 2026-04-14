@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Widget.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">Widget.java</span></div><h1>Widget.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import com.twosigma.beakerx.kernel.KernelManager;
+import com.twosigma.beakerx.kernel.comm.Buffer;
+import com.twosigma.beakerx.kernel.comm.BxComm;
+import com.twosigma.beakerx.kernel.comm.Comm;
+import com.twosigma.beakerx.kernel.comm.Data;
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.table.handlers.StateRequestMsgCallbackHandler;
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.List;
+
+import static com.twosigma.beakerx.handler.KernelHandlerWrapper.wrapBusyIdle;
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.DISPLAY_DATA;
+import static java.util.Arrays.asList;
+
+public abstract class Widget implements CommFunctionality, DisplayableWidget, WidgetItem {
+
+  public static final String APPLICATION_VND_JUPYTER_WIDGET_VIEW_JSON = &quot;application/vnd.jupyter.widget-view+json&quot;;
+  public static final String MODEL_ID = &quot;model_id&quot;;
+
+  public static final String MODEL_MODULE = &quot;_model_module&quot;;
+  public static final String MODEL_NAME = &quot;_model_name&quot;;
+  public static final String VIEW_MODULE = &quot;_view_module&quot;;
+  public static final String VIEW_NAME = &quot;_view_name&quot;;
+  public static final String VIEW_MODULE_VERSION = &quot;_view_module_version&quot;;
+  public static final String MODEL_MODULE_VERSION = &quot;_model_module_version&quot;;
+
+  public static final String MODEL_MODULE_VALUE = &quot;@jupyter-widgets/controls&quot;;
+  public static final String VIEW_MODULE_VALUE = &quot;@jupyter-widgets/controls&quot;;
+  public static final String MODEL_MODULE_VERSION_VALUE = &quot;*&quot;;
+  public static final String VIEW_MODULE_VERSION_VALUE = &quot;*&quot;;
+
+  public static final String VALUE = &quot;value&quot;;
+  public static final String DISABLED = &quot;disabled&quot;;
+  public static final String VISIBLE = &quot;visible&quot;;
+  public static final String DESCRIPTION = &quot;description&quot;;
+  public static final String MSG_THROTTLE = &quot;msg_throttle&quot;;
+
+  public static final String METHOD = &quot;method&quot;;
+  public static final String DISPLAY = &quot;display_data&quot;;
+
+  public static final String INDEX = &quot;index&quot;;
+
+  private Comm comm;
+
+<span class="nc" id="L64">  public Widget(Comm comm) {</span>
+<span class="nc" id="L65">    this.comm = comm;</span>
+<span class="nc" id="L66">    getComm().addMsgCallbackList(new StateRequestMsgCallbackHandler(this::stateRequestHandler));</span>
+<span class="nc" id="L67">  }</span>
+
+  public Widget() {
+<span class="nc" id="L70">    this(BxComm.createComm());</span>
+<span class="nc" id="L71">  }</span>
+
+  public void stateRequestHandler() {
+<span class="nc" id="L74">  }</span>
+
+  protected void openComm() {
+<span class="nc" id="L77">    openComm(Buffer.EMPTY);</span>
+<span class="nc" id="L78">  }</span>
+
+  private void openComm(Buffer buffer) {
+<span class="nc" id="L81">    comm.setData(createState());</span>
+<span class="nc" id="L82">    addValueChangeMsgCallback();</span>
+<span class="nc" id="L83">    comm.open(buffer);</span>
+<span class="nc" id="L84">  }</span>
+
+  protected void openComm(Message parentMessage) {
+<span class="nc" id="L87">    comm.setData(createState());</span>
+<span class="nc" id="L88">    addValueChangeMsgCallback();</span>
+<span class="nc" id="L89">    comm.open(parentMessage);</span>
+<span class="nc" id="L90">  }</span>
+
+  public void close() {
+<span class="nc bnc" id="L93" title="All 2 branches missed.">    if (this.comm != null) {</span>
+<span class="nc" id="L94">      this.comm.close();</span>
+    }
+<span class="nc" id="L96">  }</span>
+
+  @Override
+  public void display() {
+<span class="nc" id="L100">    beforeDisplay();</span>
+<span class="nc" id="L101">    sendDisplay();</span>
+<span class="nc" id="L102">  }</span>
+
+  protected void beforeDisplay() {
+<span class="nc" id="L105">  }</span>
+
+  protected void sendDisplay() {
+<span class="nc" id="L108">    HashMap&lt;String, Serializable&gt; content = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L109">    HashMap&lt;String, Serializable&gt; data = new HashMap&lt;&gt;();</span>
+    //These magic numbers needs to be clarified
+<span class="nc" id="L111">    data.put(&quot;version_major&quot;, 2);</span>
+<span class="nc" id="L112">    data.put(&quot;version_minor&quot;, 0);</span>
+<span class="nc" id="L113">    data.put(MODEL_ID, getComm().getCommId());</span>
+<span class="nc" id="L114">    content.put(METHOD, DISPLAY);</span>
+<span class="nc" id="L115">    content.put(APPLICATION_VND_JUPYTER_WIDGET_VIEW_JSON, data);</span>
+<span class="nc" id="L116">    getComm().send(DISPLAY_DATA, new Data(content));</span>
+<span class="nc" id="L117">  }</span>
+
+  protected HashMap&lt;String, Object&gt; createState() {
+<span class="nc" id="L120">    HashMap&lt;String, Object&gt; result = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L121">    result.put(MODEL_MODULE, getModelModuleValue());</span>
+<span class="nc" id="L122">    result.put(VIEW_MODULE, getViewModuleValue());</span>
+<span class="nc" id="L123">    result.put(VIEW_MODULE_VERSION, getViewModuleVersion());</span>
+<span class="nc" id="L124">    result.put(MODEL_MODULE_VERSION, getModelModuleVersion());</span>
+<span class="nc" id="L125">    String mn = getModelNameValue();</span>
+<span class="nc bnc" id="L126" title="All 4 branches missed.">    if (mn != null &amp;&amp; !mn.isEmpty()) {</span>
+<span class="nc" id="L127">      result.put(MODEL_NAME, mn);</span>
+    }
+<span class="nc" id="L129">    String vnv = getViewNameValue();</span>
+<span class="nc bnc" id="L130" title="All 4 branches missed.">    if (vnv != null &amp;&amp; !vnv.isEmpty()) {</span>
+<span class="nc" id="L131">      result.put(VIEW_NAME, vnv);</span>
+    }
+<span class="nc" id="L133">    result = content(result);</span>
+<span class="nc" id="L134">    return result;</span>
+  }
+
+  public abstract String getModelNameValue();
+
+  public abstract String getViewNameValue();
+
+  public String getModelModuleValue() {
+<span class="nc" id="L142">    return MODEL_MODULE_VALUE;</span>
+  }
+
+  public String getViewModuleValue() {
+<span class="nc" id="L146">    return VIEW_MODULE_VALUE;</span>
+  }
+
+  public String getModelModuleVersion() {
+<span class="nc" id="L150">    return MODEL_MODULE_VERSION_VALUE;</span>
+  }
+
+  public String getViewModuleVersion() {
+<span class="nc" id="L154">    return VIEW_MODULE_VERSION_VALUE;</span>
+  }
+
+  protected abstract void addValueChangeMsgCallback();
+
+  protected abstract HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content);
+
+  @Override
+  public Comm getComm() {
+<span class="nc" id="L163">    return this.comm;</span>
+  }
+
+  public void sendUpdate(String propertyName, Object value) {
+<span class="nc" id="L167">    this.sendUpdate(asList(new ChangeItem(propertyName, value)));</span>
+<span class="nc" id="L168">  }</span>
+
+  public void sendUpdate(String propertyName, Object value, Message parent) {
+<span class="nc" id="L171">    this.sendUpdate(asList(new ChangeItem(propertyName, value)), parent);</span>
+<span class="nc" id="L172">  }</span>
+
+  public void sendUpdate(ChangeItem change) {
+<span class="nc" id="L175">    this.sendUpdate(asList(change));</span>
+<span class="nc" id="L176">  }</span>
+
+  public void sendUpdate(List&lt;ChangeItem&gt; changes) {
+<span class="nc" id="L179">    this.comm.sendUpdate(changes);</span>
+<span class="nc" id="L180">  }</span>
+
+  public void sendUpdate(List&lt;ChangeItem&gt; changes, Message parent) {
+<span class="nc" id="L183">    this.comm.sendUpdate(changes, parent);</span>
+<span class="nc" id="L184">  }</span>
+
+  public void sendUpdate(Buffer buffer) {
+<span class="nc" id="L187">    this.comm.sendUpdate(buffer);</span>
+<span class="nc" id="L188">  }</span>
+
+  public void handleCommEventSync(Message message, CommActions action, ActionPerformed handlerAction) {
+<span class="nc" id="L191">    wrapBusyIdle(KernelManager.get(), message, () -&gt; CompiledCodeRunner.runCommEvent(message, action, handlerAction));</span>
+<span class="nc" id="L192">  }</span>
+
+  public interface ActionPerformed {
+    void executeAction(HashMap content, Message message);
+  }
+
+  public void activateWidgetInContainer() {
+    // should be removed when our widgets will be rewritten to ipywidget style
+<span class="nc" id="L200">  }</span>
+
+  public interface WidgetDisplayMethodStrategy {
+    void display(Widget widget);
+  }
+
+  @Override
+  public Widget asWidget() {
+<span class="nc" id="L208">    return this;</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

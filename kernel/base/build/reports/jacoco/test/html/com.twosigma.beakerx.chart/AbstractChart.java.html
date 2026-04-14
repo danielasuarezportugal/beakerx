@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AbstractChart.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart</a> &gt; <span class="el_source">AbstractChart.java</span></div><h1>AbstractChart.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart;
+
+import com.twosigma.beakerx.chart.xychart.plotitem.Crosshair;
+import com.twosigma.beakerx.chart.xychart.plotitem.YAxis;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TimeZone;
+
+public abstract class AbstractChart extends Chart {
+  private String xLabel;
+<span class="nc" id="L28">  protected final YAxis yAxis = new YAxis();</span>
+<span class="nc" id="L29">  private final List&lt;YAxis&gt; yAxes = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L30">  private double xLowerMargin = 0.05;</span>
+<span class="nc" id="L31">  private double xUpperMargin = 0.05;</span>
+  protected TimeZone timeZone;
+  private Crosshair crosshair;
+<span class="nc" id="L34">  private boolean omitCheckboxes = false;</span>
+<span class="nc" id="L35">  private boolean autoZoom = false;</span>
+
+<span class="nc" id="L37">  protected AbstractChart() {</span>
+<span class="nc" id="L38">    yAxes.add(yAxis);</span>
+<span class="nc" id="L39">  }</span>
+
+  public AbstractChart setXLabel(String xLabel) {
+<span class="nc" id="L42">    this.xLabel = xLabel;</span>
+<span class="nc" id="L43">    sendModelUpdate(ChartToJson.serializeXLabel(this.xLabel));</span>
+<span class="nc" id="L44">    return this;</span>
+  }
+
+  public AbstractChart setxLabel(String xLabel) {
+<span class="nc" id="L48">    return setXLabel(xLabel);</span>
+  }
+
+  public String getXLabel() {
+<span class="nc" id="L52">    return this.xLabel;</span>
+  }
+
+  public String getxLabel() {
+<span class="nc" id="L56">    return getXLabel();</span>
+  }
+
+  public AbstractChart setYLabel(String yLabel) {
+<span class="nc" id="L60">    yAxis.setLabel(yLabel);</span>
+<span class="nc" id="L61">    sendModelUpdate(ChartToJson.serializeYLabel(this.yAxis.getLabel()));</span>
+<span class="nc" id="L62">    return this;</span>
+  }
+
+  public AbstractChart setyLabel(String yLabel) {
+<span class="nc" id="L66">    setYLabel(yLabel);</span>
+<span class="nc" id="L67">    return this;</span>
+  }
+
+  public String getYLabel() {
+<span class="nc" id="L71">    return yAxis.getLabel();</span>
+  }
+
+  public String getyLabel() {
+<span class="nc" id="L75">    return getYLabel();</span>
+  }
+
+  public AbstractChart add(YAxis yAxis) {
+<span class="nc" id="L79">    this.yAxes.add(yAxis);</span>
+<span class="nc" id="L80">    sendModelUpdate(ChartToJson.serializeYAxes(this.yAxes));</span>
+<span class="nc" id="L81">    return this;</span>
+  }
+
+  public AbstractChart leftShift(YAxis yAxis) {
+<span class="nc" id="L85">    return add(yAxis);</span>
+  }
+
+  public List&lt;YAxis&gt; getYAxes() {
+<span class="nc" id="L89">    return this.yAxes;</span>
+  }
+
+  public List&lt;YAxis&gt; getyAxes() {
+<span class="nc" id="L93">    return getYAxes();</span>
+  }
+
+  public AbstractChart add(List items) {
+<span class="nc bnc" id="L97" title="All 2 branches missed.">    for (Object o : items) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">      if (o instanceof YAxis) {</span>
+<span class="nc" id="L99">        add((YAxis) o);</span>
+      }
+<span class="nc" id="L101">    }</span>
+<span class="nc" id="L102">    return this;</span>
+  }
+
+  public AbstractChart leftShift(List items) {
+<span class="nc" id="L106">    return add(items);</span>
+  }
+
+  public AbstractChart setXLowerMargin(double margin) {
+<span class="nc" id="L110">    this.xLowerMargin = margin;</span>
+<span class="nc" id="L111">    sendModelUpdate(ChartToJson.serializeXLowerMargin(this.xLowerMargin));</span>
+<span class="nc" id="L112">    return this;</span>
+  }
+
+  public AbstractChart setxLowerMargin(double margin) {
+<span class="nc" id="L116">    return setXLowerMargin(margin);</span>
+  }
+
+  public double getXLowerMargin() {
+<span class="nc" id="L120">    return this.xLowerMargin;</span>
+  }
+
+  public double getxLowerMargin() {
+<span class="nc" id="L124">    return getXLowerMargin();</span>
+  }
+
+  public AbstractChart setXUpperMargin(double margin) {
+<span class="nc" id="L128">    this.xUpperMargin = margin;</span>
+<span class="nc" id="L129">    sendModelUpdate(ChartToJson.serializeXUpperMargin(this.xUpperMargin));</span>
+<span class="nc" id="L130">    return this;</span>
+  }
+
+  public AbstractChart setxUpperMargin(double margin) {
+<span class="nc" id="L134">    return setXUpperMargin(margin);</span>
+  }
+
+  public double getXUpperMargin() {
+<span class="nc" id="L138">    return this.xUpperMargin;</span>
+  }
+
+  public double getxUpperMargin() {
+<span class="nc" id="L142">    return getXUpperMargin();</span>
+  }
+
+  public AbstractChart setyAutoRange(boolean yAutoRange) {
+<span class="nc" id="L146">    this.yAxis.setAutoRange(yAutoRange);</span>
+<span class="nc" id="L147">    sendModelUpdate(ChartToJson.serializeAutoRange(this.yAxis.getAutoRange()));</span>
+<span class="nc" id="L148">    return this;</span>
+  }
+
+  public AbstractChart setYAutoRange(boolean yAutoRange) {
+<span class="nc" id="L152">    return setyAutoRange(yAutoRange);</span>
+  }
+
+  public Boolean getyAutoRange() {
+<span class="nc" id="L156">    return this.yAxis.getAutoRange();</span>
+  }
+
+  public Boolean getYAutoRange() {
+<span class="nc" id="L160">    return getyAutoRange();</span>
+  }
+
+  public AbstractChart setYAutoRangeIncludesZero(boolean yAutoRangeIncludesZero) {
+<span class="nc" id="L164">    this.yAxis.setAutoRangeIncludesZero(yAutoRangeIncludesZero);</span>
+<span class="nc" id="L165">    sendModelUpdate(ChartToJson.serializeAutoRangeIncludesZero(this.yAxis.getAutoRangeIncludesZero()));</span>
+<span class="nc" id="L166">    return this;</span>
+  }
+
+  public AbstractChart setyAutoRangeIncludesZero(boolean yAutoRangeIncludesZero) {
+<span class="nc" id="L170">    return this.setYAutoRangeIncludesZero(yAutoRangeIncludesZero);</span>
+  }
+
+  public Boolean getYAutoRangeIncludesZero() {
+<span class="nc" id="L174">    return this.yAxis.getAutoRangeIncludesZero();</span>
+  }
+
+  public Boolean getyAutoRangeIncludesZero() {
+<span class="nc" id="L178">    return getYAutoRangeIncludesZero();</span>
+  }
+
+  public AbstractChart setYLowerMargin(double margin) {
+<span class="nc" id="L182">    return setyLowerMargin(margin);</span>
+  }
+
+  public AbstractChart setyLowerMargin(double margin) {
+<span class="nc" id="L186">    this.yAxis.setLowerMargin(margin);</span>
+<span class="nc" id="L187">    sendModelUpdate(ChartToJson.serializeYLowerMargin(this.yAxis.getLowerMargin()));</span>
+<span class="nc" id="L188">    return this;</span>
+  }
+
+  public double getYLowerMargin() {
+<span class="nc" id="L192">    return this.yAxis.getLowerMargin();</span>
+  }
+
+  public double getyLowerMargin() {
+<span class="nc" id="L196">    return getYLowerMargin();</span>
+  }
+
+  public AbstractChart setYUpperMargin(double margin) {
+<span class="nc" id="L200">    return setyUpperMargin(margin);</span>
+  }
+
+  public AbstractChart setyUpperMargin(double margin) {
+<span class="nc" id="L204">    this.yAxis.setUpperMargin(margin);</span>
+<span class="nc" id="L205">    sendModelUpdate(ChartToJson.serializeUpperMargin(this.yAxis.getUpperMargin()));</span>
+<span class="nc" id="L206">    return this;</span>
+  }
+
+  public double getYUpperMargin() {
+<span class="nc" id="L210">    return this.yAxis.getUpperMargin();</span>
+  }
+
+  public double getyUpperMargin() {
+<span class="nc" id="L214">    return getYUpperMargin();</span>
+  }
+
+  public AbstractChart setYBound(double lower, double upper) {
+<span class="nc" id="L218">    this.yAxis.setAutoRange(false);</span>
+<span class="nc" id="L219">    this.yAxis.setBound(lower, upper);</span>
+<span class="nc" id="L220">    sendModelUpdate(ChartToJson.serializeYBound(this.yAxis));</span>
+<span class="nc" id="L221">    return this;</span>
+  }
+
+  public AbstractChart setYBound(List&lt;Number&gt; bound) {
+<span class="nc bnc" id="L225" title="All 2 branches missed.">    if (bound.size() != 2) {</span>
+<span class="nc" id="L226">      throw new IllegalArgumentException(&quot;to set the y bound, the list needs to be of size=2&quot;);</span>
+    }
+
+<span class="nc" id="L229">    Number n0 = bound.get(0);</span>
+<span class="nc" id="L230">    Number n1 = bound.get(1);</span>
+<span class="nc" id="L231">    setYBound(n0.doubleValue(), n1.doubleValue());</span>
+<span class="nc" id="L232">    return this;</span>
+  }
+
+  public AbstractChart setyBound(List&lt;Number&gt; bound) {
+<span class="nc" id="L236">    return this.setYBound(bound);</span>
+  }
+
+  public Double getYLowerBound() {
+<span class="nc" id="L240">    return this.yAxis.getLowerBound();</span>
+  }
+
+  public Double getyLowerBound() {
+<span class="nc" id="L244">    return getYLowerBound();</span>
+  }
+
+  public Double getYUpperBound() {
+<span class="nc" id="L248">    return this.yAxis.getUpperBound();</span>
+  }
+
+  public Double getyUpperBound() {
+<span class="nc" id="L252">    return getYUpperBound();</span>
+  }
+
+  public AbstractChart setLogY(boolean logY) {
+<span class="nc" id="L256">    this.yAxis.setLog(logY);</span>
+<span class="nc" id="L257">    sendModelUpdate(ChartToJson.serializeLogY(this.yAxis.getLog()));</span>
+<span class="nc" id="L258">    return this;</span>
+  }
+
+  public Boolean getLogY() {
+<span class="nc" id="L262">    return this.yAxis.getLog();</span>
+  }
+
+  public AbstractChart setYLogBase(double yLogBase) {
+<span class="nc" id="L266">    this.yAxis.setLogBase(yLogBase);</span>
+<span class="nc" id="L267">    sendModel();</span>
+<span class="nc" id="L268">    return this;</span>
+  }
+
+  public AbstractChart setyLogBase(double yLogBase) {
+<span class="nc" id="L272">    return this.setYLogBase(yLogBase);</span>
+  }
+
+  public Double getYLogBase() {
+<span class="nc" id="L276">    return this.yAxis.getLogBase();</span>
+  }
+
+  public Double getyLogBase() {
+<span class="nc" id="L280">    return getYLogBase();</span>
+  }
+
+  protected AbstractChart setTimeZone(TimeZone timeZone) {
+<span class="nc" id="L284">    this.timeZone = timeZone;</span>
+<span class="nc" id="L285">    sendModelUpdate(ChartToJson.serializeTimeZone(this.timeZone));</span>
+<span class="nc" id="L286">    return this;</span>
+  }
+
+  public TimeZone getTimeZone() {
+<span class="nc" id="L290">    return this.timeZone;</span>
+  }
+
+  public AbstractChart setCrosshair(Crosshair crosshair) {
+<span class="nc" id="L294">    this.crosshair = crosshair;</span>
+<span class="nc" id="L295">    sendModelUpdate(ChartToJson.serializeCrosshair(this.crosshair));</span>
+<span class="nc" id="L296">    return this;</span>
+  }
+
+  public Crosshair getCrosshair() {
+<span class="nc" id="L300">    return this.crosshair;</span>
+  }
+
+  public Boolean getOmitCheckboxes() {
+<span class="nc" id="L304">    return omitCheckboxes;</span>
+  }
+
+  public AbstractChart setOmitCheckboxes(boolean omitCheckboxes) {
+<span class="nc" id="L308">    this.omitCheckboxes = omitCheckboxes;</span>
+<span class="nc" id="L309">    sendModelUpdate(ChartToJson.serializeOmitCheckboxes(this.omitCheckboxes));</span>
+<span class="nc" id="L310">    return this;</span>
+  }
+
+  public Boolean getAutoZoom() {
+<span class="nc" id="L314">    return autoZoom;</span>
+  }
+
+  public AbstractChart setAutoZoom(boolean autoZoom) {
+<span class="nc" id="L318">    this.autoZoom = autoZoom;</span>
+<span class="nc" id="L319">    sendModelUpdate(ChartToJson.serializeAutoZoom(this.autoZoom));</span>
+<span class="nc" id="L320">    return this;</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

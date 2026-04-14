@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClassPath.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.util</a> &gt; <span class="el_source">ClassPath.java</span></div><h1>ClassPath.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2012 The Guava Authors
+ * Modifications copyright (C) 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.twosigma.beakerx.util;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+import java.util.stream.Collectors;
+
+public class ClassPath {
+
+  private static final String CLASS_FILE_NAME_EXTENSION = &quot;.class&quot;;
+  private final Set&lt;ResourceInfo&gt; resources;
+
+<span class="nc" id="L42">  private ClassPath(Set&lt;ResourceInfo&gt; resources) {</span>
+<span class="nc" id="L43">    this.resources = resources;</span>
+<span class="nc" id="L44">  }</span>
+
+  public boolean packageExists(String packageName) {
+<span class="nc" id="L47">    List&lt;ResourceInfo&gt; collect = resources.stream().filter(x -&gt; x.getResourceName().replace(&quot;/&quot;, &quot;.&quot;).contains(packageName)).collect(Collectors.toList());</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">    return !collect.isEmpty();</span>
+  }
+
+  public static ClassPath from(ClassLoader classloader) throws IOException {
+<span class="nc" id="L52">    Scanner scanner = new Scanner();</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">    for (Map.Entry&lt;URI, ClassLoader&gt; entry : getClassPathEntries(classloader).entrySet()) {</span>
+<span class="nc" id="L54">      scanner.scan(entry.getKey(), entry.getValue());</span>
+<span class="nc" id="L55">    }</span>
+<span class="nc" id="L56">    return new ClassPath(scanner.getResources());</span>
+  }
+
+  static Map&lt;URI, ClassLoader&gt; getClassPathEntries(
+          ClassLoader classloader) {
+<span class="nc" id="L61">    Map&lt;URI, ClassLoader&gt; entries = new HashMap&lt;&gt;();</span>
+    // Search parent first, since it's the order ClassLoader#loadClass() uses.
+<span class="nc" id="L63">    ClassLoader parent = classloader.getParent();</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">    if (parent != null) {</span>
+<span class="nc" id="L65">      entries.putAll(getClassPathEntries(parent));</span>
+    }
+<span class="nc bnc" id="L67" title="All 2 branches missed.">    if (classloader instanceof URLClassLoader) {</span>
+<span class="nc" id="L68">      URLClassLoader urlClassLoader = (URLClassLoader) classloader;</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">      for (URL entry : urlClassLoader.getURLs()) {</span>
+        URI uri;
+        try {
+<span class="nc" id="L72">          uri = entry.toURI();</span>
+<span class="nc" id="L73">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L74">          throw new IllegalArgumentException(e);</span>
+<span class="nc" id="L75">        }</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (!entries.containsKey(uri)) {</span>
+<span class="nc" id="L77">          entries.put(uri, classloader);</span>
+        }
+      }
+    }
+<span class="nc" id="L81">    return new HashMap&lt;&gt;(entries);</span>
+  }
+
+<span class="nc" id="L84">  static final class Scanner {</span>
+
+<span class="nc" id="L86">    private final Set&lt;ResourceInfo&gt; resources = new HashSet&lt;&gt;();</span>
+<span class="nc" id="L87">    private final Set&lt;URI&gt; scannedUris = new HashSet&lt;&gt;();</span>
+
+    Set&lt;ResourceInfo&gt; getResources() {
+<span class="nc" id="L90">      return resources;</span>
+    }
+
+    void scan(URI uri, ClassLoader classloader) throws IOException {
+<span class="nc bnc" id="L94" title="All 4 branches missed.">      if (uri.getScheme().equals(&quot;file&quot;) &amp;&amp; scannedUris.add(uri)) {</span>
+<span class="nc" id="L95">        scanFrom(new File(uri), classloader);</span>
+      }
+<span class="nc" id="L97">    }</span>
+
+    void scanFrom(File file, ClassLoader classloader)
+            throws IOException {
+<span class="nc bnc" id="L101" title="All 2 branches missed.">      if (!file.exists()) {</span>
+<span class="nc" id="L102">        return;</span>
+      }
+<span class="nc bnc" id="L104" title="All 2 branches missed.">      if (file.isDirectory()) {</span>
+<span class="nc" id="L105">        scanDirectory(file, classloader);</span>
+      } else {
+<span class="nc" id="L107">        scanJar(file, classloader);</span>
+      }
+<span class="nc" id="L109">    }</span>
+
+    private void scanDirectory(File directory, ClassLoader classloader) throws IOException {
+<span class="nc" id="L112">      scanDirectory(directory, classloader, &quot;&quot;, new HashSet&lt;&gt;());</span>
+<span class="nc" id="L113">    }</span>
+
+    private void scanDirectory(
+            File directory, ClassLoader classloader, String packagePrefix,
+            Set&lt;File&gt; ancestors) throws IOException {
+<span class="nc" id="L118">      File canonical = directory.getCanonicalFile();</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">      if (ancestors.contains(canonical)) {</span>
+        // A cycle in the filesystem, for example due to a symbolic link.
+<span class="nc" id="L121">        return;</span>
+      }
+<span class="nc" id="L123">      File[] files = directory.listFiles();</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">      if (files == null) {</span>
+        // IO error, just skip the directory
+<span class="nc" id="L126">        return;</span>
+      }
+<span class="nc" id="L128">      Set&lt;File&gt; newAncestors = new HashSet&lt;&gt;();</span>
+<span class="nc" id="L129">      newAncestors.addAll(ancestors);</span>
+<span class="nc" id="L130">      newAncestors.add(canonical);</span>
+
+<span class="nc bnc" id="L132" title="All 2 branches missed.">      for (File f : files) {</span>
+<span class="nc" id="L133">        String name = f.getName();</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if (f.isDirectory()) {</span>
+<span class="nc" id="L135">          scanDirectory(f, classloader, packagePrefix + name + &quot;/&quot;, newAncestors);</span>
+        } else {
+<span class="nc" id="L137">          String resourceName = packagePrefix + name;</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">          if (!resourceName.equals(JarFile.MANIFEST_NAME)) {</span>
+<span class="nc" id="L139">            resources.add(ResourceInfo.of(resourceName, classloader));</span>
+          }
+        }
+      }
+<span class="nc" id="L143">    }</span>
+
+    private void scanJar(File file, ClassLoader classloader) throws IOException {
+      JarFile jarFile;
+      try {
+<span class="nc" id="L148">        jarFile = new JarFile(file);</span>
+<span class="nc" id="L149">      } catch (IOException e) {</span>
+        // Not a jar file
+<span class="nc" id="L151">        return;</span>
+<span class="nc" id="L152">      }</span>
+      try {
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        for (URI uri : getClassPathFromManifest(file, jarFile.getManifest())) {</span>
+<span class="nc" id="L155">          scan(uri, classloader);</span>
+<span class="nc" id="L156">        }</span>
+<span class="nc" id="L157">        Enumeration&lt;JarEntry&gt; entries = jarFile.entries();</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">        while (entries.hasMoreElements()) {</span>
+<span class="nc" id="L159">          JarEntry entry = entries.nextElement();</span>
+<span class="nc bnc" id="L160" title="All 4 branches missed.">          if (entry.isDirectory() || entry.getName().equals(JarFile.MANIFEST_NAME)) {</span>
+<span class="nc" id="L161">            continue;</span>
+          }
+<span class="nc" id="L163">          resources.add(ResourceInfo.of(entry.getName(), classloader));</span>
+<span class="nc" id="L164">        }</span>
+      } finally {
+        try {
+<span class="nc" id="L167">          jarFile.close();</span>
+<span class="nc" id="L168">        } catch (IOException ignored) {</span>
+<span class="nc" id="L169">        }</span>
+      }
+<span class="nc" id="L171">    }</span>
+
+    /**
+     * Returns the class path URIs specified by the {@code Class-Path} manifest attribute, according
+     * to &lt;a href=&quot;http://docs.oracle.com/javase/6/docs/technotes/guides/jar/jar.html#Main%20Attributes&quot;&gt;
+     * JAR File Specification&lt;/a&gt;. If {@code manifest} is null, it means the jar file has no
+     * manifest, and an empty set will be returned.
+     */
+    static Set&lt;URI&gt; getClassPathFromManifest(
+            File jarFile, Manifest manifest) {
+<span class="nc bnc" id="L181" title="All 2 branches missed.">      if (manifest == null) {</span>
+<span class="nc" id="L182">        return new HashSet&lt;&gt;();</span>
+      }
+<span class="nc" id="L184">      Set&lt;URI&gt; builder = new HashSet&lt;&gt;();</span>
+<span class="nc" id="L185">      String classpathAttribute = manifest.getMainAttributes()</span>
+<span class="nc" id="L186">              .getValue(Attributes.Name.CLASS_PATH.toString());</span>
+<span class="nc bnc" id="L187" title="All 2 branches missed.">      if (classpathAttribute != null) {</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">        for (String path : classpathAttribute.split(&quot; &quot;)) {</span>
+          URI uri;
+          try {
+<span class="nc" id="L191">            uri = getClassPathEntry(jarFile, path);</span>
+<span class="nc" id="L192">          } catch (URISyntaxException e) {</span>
+            // Ignore bad entry
+<span class="nc" id="L194">            continue;</span>
+<span class="nc" id="L195">          }</span>
+<span class="nc" id="L196">          builder.add(uri);</span>
+        }
+      }
+<span class="nc" id="L199">      return builder;</span>
+    }
+
+    /**
+     * Returns the absolute uri of the Class-Path entry value as specified in
+     * &lt;a href=&quot;http://docs.oracle.com/javase/6/docs/technotes/guides/jar/jar.html#Main%20Attributes&quot;&gt;
+     * JAR File Specification&lt;/a&gt;. Even though the specification only talks about relative urls,
+     * absolute urls are actually supported too (for example, in Maven surefire plugin).
+     */
+    static URI getClassPathEntry(File jarFile, String path)
+            throws URISyntaxException {
+<span class="nc" id="L210">      URI uri = new URI(path);</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">      if (uri.isAbsolute()) {</span>
+<span class="nc" id="L212">        return uri;</span>
+      } else {
+<span class="nc" id="L214">        return new File(jarFile.getParentFile(), path.replace('/', File.separatorChar)).toURI();</span>
+      }
+    }
+  }
+
+  public static String getPackageName(String classFullName) {
+<span class="nc" id="L220">    int lastDot = classFullName.lastIndexOf('.');</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">    return (lastDot &lt; 0) ? &quot;&quot; : classFullName.substring(0, lastDot);</span>
+  }
+
+  static String getClassName(String filename) {
+<span class="nc" id="L225">    int classNameEnd = filename.length() - CLASS_FILE_NAME_EXTENSION.length();</span>
+<span class="nc" id="L226">    return filename.substring(0, classNameEnd).replace('/', '.');</span>
+  }
+
+  public static final class ClassInfo extends ResourceInfo {
+    private final String className;
+
+    ClassInfo(String resourceName, ClassLoader loader) {
+<span class="nc" id="L233">      super(resourceName, loader);</span>
+<span class="nc" id="L234">      this.className = ClassPath.getClassName(resourceName);</span>
+<span class="nc" id="L235">    }</span>
+
+    /**
+     * Returns the package name of the class, without attempting to load the class.
+     * &lt;p&gt;
+     * &lt;p&gt;Behaves identically to {@link Package#getName()} but does not require the class (or
+     * package) to be loaded.
+     */
+    public String getPackageName() {
+<span class="nc" id="L244">      return ClassPath.getPackageName(className);</span>
+    }
+
+    /**
+     * Returns the fully qualified name of the class.
+     * &lt;p&gt;
+     * &lt;p&gt;Behaves identically to {@link Class#getName()} but does not require the class to be
+     * loaded.
+     */
+    public String getName() {
+<span class="nc" id="L254">      return className;</span>
+    }
+
+    /**
+     * Loads (but doesn't link or initialize) the class.
+     *
+     * @throws LinkageError when there were errors in loading classes that this class depends on.
+     *                      For example, {@link NoClassDefFoundError}.
+     */
+    public Class&lt;?&gt; load() {
+      try {
+<span class="nc" id="L265">        return loader.loadClass(className);</span>
+<span class="nc" id="L266">      } catch (ClassNotFoundException e) {</span>
+        // Shouldn't happen, since the class name is read from the class path.
+<span class="nc" id="L268">        throw new IllegalStateException(e);</span>
+      }
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L274">      return className;</span>
+    }
+  }
+
+  public static class ResourceInfo {
+    private final String resourceName;
+    final ClassLoader loader;
+
+    static ResourceInfo of(String resourceName, ClassLoader loader) {
+<span class="nc bnc" id="L283" title="All 2 branches missed.">      if (resourceName.endsWith(CLASS_FILE_NAME_EXTENSION)) {</span>
+<span class="nc" id="L284">        return new ClassInfo(resourceName, loader);</span>
+      } else {
+<span class="nc" id="L286">        return new ResourceInfo(resourceName, loader);</span>
+      }
+    }
+
+<span class="nc" id="L290">    ResourceInfo(String resourceName, ClassLoader loader) {</span>
+<span class="nc" id="L291">      this.resourceName = Preconditions.checkNotNull(resourceName);</span>
+<span class="nc" id="L292">      this.loader = Preconditions.checkNotNull(loader);</span>
+<span class="nc" id="L293">    }</span>
+
+    /**
+     * Returns the url identifying the resource.
+     */
+    public final URL url() {
+<span class="nc" id="L299">      return Preconditions.checkNotNull(loader.getResource(resourceName));</span>
+    }
+
+    /**
+     * Returns the fully qualified name of the resource. Such as &quot;com/mycomp/foo/bar.txt&quot;.
+     */
+    public final String getResourceName() {
+<span class="nc" id="L306">      return resourceName;</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L311">      return resourceName.hashCode();</span>
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+<span class="nc bnc" id="L316" title="All 2 branches missed.">      if (obj instanceof ResourceInfo) {</span>
+<span class="nc" id="L317">        ResourceInfo that = (ResourceInfo) obj;</span>
+<span class="nc bnc" id="L318" title="All 4 branches missed.">        return resourceName.equals(that.resourceName)</span>
+                &amp;&amp; loader == that.loader;
+      }
+<span class="nc" id="L321">      return false;</span>
+    }
+
+    // Do not change this arbitrarily. We rely on it for sorting ResourceInfo.
+    @Override
+    public String toString() {
+<span class="nc" id="L327">      return resourceName;</span>
+    }
+  }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

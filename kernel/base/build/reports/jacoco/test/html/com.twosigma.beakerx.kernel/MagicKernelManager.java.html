@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MagicKernelManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel</a> &gt; <span class="el_source">MagicKernelManager.java</span></div><h1>MagicKernelManager.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.twosigma.beakerx.message.Header;
+import com.twosigma.beakerx.message.Message;
+import org.apache.commons.codec.binary.Base64;
+import py4j.ClientServer;
+import py4j.GatewayServer;
+
+import javax.net.ServerSocketFactory;
+import javax.net.SocketFactory;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.ServerSocket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class MagicKernelManager {
+
+<span class="nc" id="L39">  ClientServer clientServer = null;</span>
+<span class="nc" id="L40">  private PythonEntryPoint pep = null;</span>
+<span class="nc" id="L41">  private Process pythonProcess = null;</span>
+
+<span class="nc" id="L43">  private static String DEFAULT_PORT = &quot;25333&quot;;</span>
+<span class="nc" id="L44">  private static String DEFAULT_PYTHON_PORT = &quot;25334&quot;;</span>
+<span class="nc" id="L45">  private static int NO_SUCH_KERNEL_CODE = 2;</span>
+<span class="nc" id="L46">  private static String PY4J_INIT_MESSAGE = &quot;Py4j server is running&quot;;</span>
+
+<span class="nc" id="L48">  private Integer port = null;</span>
+<span class="nc" id="L49">  private Integer pythonPort = null;</span>
+
+  private final String kernelName;
+  private String context;
+
+<span class="nc" id="L54">  public MagicKernelManager(String kernelName, String context) {</span>
+<span class="nc" id="L55">    this.kernelName = kernelName;</span>
+<span class="nc" id="L56">    this.context = context;</span>
+<span class="nc" id="L57">  }</span>
+
+  private void initPythonProcess() throws NoSuchKernelException {
+    //cleanup communication resources if already in use
+<span class="nc" id="L61">    exit();</span>
+
+<span class="nc" id="L63">    port = findFreePort();</span>
+<span class="nc" id="L64">    pythonPort = findFreePort();</span>
+
+    try {
+<span class="nc" id="L67">      ProcessBuilder pb = new ProcessBuilder(getPy4jCommand());</span>
+<span class="nc" id="L68">      pb.redirectError(ProcessBuilder.Redirect.INHERIT);</span>
+<span class="nc" id="L69">      pythonProcess = pb.start();</span>
+<span class="nc" id="L70">      BufferedReader br = new BufferedReader(new InputStreamReader(pythonProcess.getInputStream()));</span>
+<span class="nc bnc" id="L71" title="All 4 branches missed.">      while (!PY4J_INIT_MESSAGE.equals(br.readLine()) &amp;&amp; pythonProcess.isAlive()) {</span>
+        //wait for python process to initialize properly
+      }
+<span class="nc bnc" id="L74" title="All 4 branches missed.">      if (!pythonProcess.isAlive() &amp;&amp; pythonProcess.exitValue() == NO_SUCH_KERNEL_CODE) {</span>
+<span class="nc" id="L75">        throw new NoSuchKernelException(kernelName);</span>
+      }
+<span class="nc" id="L77">    } catch (IOException e) {</span>
+<span class="nc" id="L78">      e.printStackTrace();</span>
+<span class="nc" id="L79">    }</span>
+<span class="nc" id="L80">  }</span>
+
+  protected String[] getPy4jCommand() {
+<span class="nc" id="L83">    return new String[]{</span>
+            &quot;beakerx&quot;,
+            &quot;py4j_server&quot;,
+<span class="nc bnc" id="L86" title="All 2 branches missed.">            &quot;--port&quot;, port == null ? DEFAULT_PORT : String.valueOf(port),</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">            &quot;--pyport&quot;, pythonPort == null ? DEFAULT_PYTHON_PORT : String.valueOf(pythonPort),</span>
+            &quot;--kernel&quot;, kernelName,
+<span class="nc" id="L89">            &quot;--context&quot;, Base64.encodeBase64String(this.context.getBytes(StandardCharsets.UTF_8))</span>
+    };
+  }
+
+  public void exit() {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">    if (pep != null) {</span>
+<span class="nc" id="L95">      pep.shutdownKernel();</span>
+<span class="nc" id="L96">      pep = null;</span>
+    }
+<span class="nc bnc" id="L98" title="All 2 branches missed.">    if (clientServer != null) {</span>
+<span class="nc" id="L99">      clientServer.shutdown();</span>
+<span class="nc" id="L100">      clientServer = null;</span>
+    }
+<span class="nc bnc" id="L102" title="All 2 branches missed.">    if (pythonProcess != null) {</span>
+<span class="nc" id="L103">      pythonProcess.destroy();</span>
+<span class="nc" id="L104">      pythonProcess = null;</span>
+    }
+<span class="nc" id="L106">  }</span>
+
+  public PythonEntryPoint getPythonEntryPoint() throws NoSuchKernelException {
+<span class="nc bnc" id="L109" title="All 6 branches missed.">    if (pythonProcess == null || !pythonProcess.isAlive() || clientServer == null) {</span>
+<span class="nc" id="L110">      initPythonProcess();</span>
+    }
+<span class="nc bnc" id="L112" title="All 2 branches missed.">    if (pep == null) {</span>
+<span class="nc" id="L113">      this.pep = initPythonEntryPoint();</span>
+    }
+<span class="nc" id="L115">    return pep;</span>
+  }
+
+  private PythonEntryPoint initPythonEntryPoint() {
+<span class="nc bnc" id="L119" title="All 2 branches missed.">    if (this.clientServer == null) {</span>
+<span class="nc" id="L120">      initClientServer();</span>
+    }
+<span class="nc" id="L122">    return (PythonEntryPoint) clientServer.getPythonServerEntryPoint(new Class[]{PythonEntryPoint.class});</span>
+  }
+
+  private void initClientServer() {
+<span class="nc" id="L126">    this.clientServer = new ClientServer(port, GatewayServer.defaultAddress(), pythonPort,</span>
+<span class="nc" id="L127">            GatewayServer.defaultAddress(), GatewayServer.DEFAULT_CONNECT_TIMEOUT,</span>
+<span class="nc" id="L128">            GatewayServer.DEFAULT_READ_TIMEOUT, ServerSocketFactory.getDefault(), SocketFactory.getDefault(), null);</span>
+<span class="nc" id="L129">  }</span>
+
+  private List&lt;Message&gt; getIopubMessages() throws IOException {
+<span class="nc" id="L132">    List&lt;Message&gt; messages = new ArrayList&lt;&gt;();</span>
+    while (true) {
+<span class="nc" id="L134">      String iopubMsg = pep.getIopubMsg();</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">      if (iopubMsg.equals(&quot;null&quot;)) break;</span>
+<span class="nc" id="L136">      messages.add(parseMessage(iopubMsg));</span>
+<span class="nc" id="L137">    }</span>
+<span class="nc" id="L138">    return messages;</span>
+  }
+
+  private Message parseMessage(String stringJson) throws IOException {
+<span class="nc" id="L142">    ObjectMapper mapper = new ObjectMapper();</span>
+<span class="nc" id="L143">    JsonNode json = mapper.readTree(stringJson);</span>
+<span class="nc" id="L144">    Message msg = new Message(mapper.convertValue(json.get(&quot;header&quot;), Header.class));</span>
+<span class="nc" id="L145">    msg.setContent(mapper.convertValue(json.get(&quot;content&quot;), Map.class));</span>
+<span class="nc" id="L146">    msg.setMetadata(mapper.convertValue(json.get(&quot;metadata&quot;), Map.class));</span>
+<span class="nc" id="L147">    msg.setBuffers(mapper.convertValue(json.get(&quot;buffers&quot;), List.class));</span>
+<span class="nc" id="L148">    List&lt;byte[]&gt; identities = mapper.convertValue(json.get(&quot;comm_id&quot;), List.class);</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">    msg.setIdentities(identities == null ? new ArrayList&lt;&gt;() : identities);</span>
+<span class="nc" id="L150">    return msg;</span>
+  }
+
+  public List&lt;Message&gt; handleMsg(Message message) {
+<span class="nc" id="L154">    List&lt;Message&gt; messages = new ArrayList&lt;&gt;();</span>
+    try {
+<span class="nc" id="L156">      getPythonEntryPoint();</span>
+<span class="nc" id="L157">    } catch (NoSuchKernelException e) {</span>
+<span class="nc" id="L158">      return messages;</span>
+<span class="nc" id="L159">    }</span>
+<span class="nc" id="L160">    pep.sendMessage(new ObjectMapper().valueToTree(message).toString());</span>
+
+    try {
+<span class="nc" id="L163">      messages = getIopubMessages();</span>
+<span class="nc" id="L164">    } catch (IOException e) {</span>
+<span class="nc" id="L165">      e.printStackTrace();</span>
+<span class="nc" id="L166">    }</span>
+
+<span class="nc bnc" id="L168" title="All 2 branches missed.">    for (Message msg : messages) {</span>
+<span class="nc" id="L169">      msg.setParentHeader(message.getHeader());</span>
+<span class="nc" id="L170">    }</span>
+<span class="nc" id="L171">    return messages;</span>
+  }
+
+  public static Integer findFreePort() {
+<span class="nc" id="L175">    ServerSocket socket = null;</span>
+    try {
+<span class="nc" id="L177">      socket = new ServerSocket(0);</span>
+<span class="nc" id="L178">      socket.setReuseAddress(true);</span>
+<span class="nc" id="L179">      int port = socket.getLocalPort();</span>
+      try {
+<span class="nc" id="L181">        socket.close();</span>
+<span class="nc" id="L182">      } catch (IOException e) {</span>
+<span class="nc" id="L183">      }</span>
+<span class="nc" id="L184">      return port;</span>
+<span class="nc" id="L185">    } catch (IOException e) {</span>
+    } finally {
+<span class="nc bnc" id="L187" title="All 2 branches missed.">      if (socket != null) {</span>
+        try {
+<span class="nc" id="L189">          socket.close();</span>
+<span class="nc" id="L190">        } catch (IOException e) {</span>
+<span class="nc" id="L191">        }</span>
+      }
+    }
+<span class="nc" id="L194">    return null;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

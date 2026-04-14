@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TimeMagicCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.magic.command.functionality</a> &gt; <span class="el_source">TimeMagicCommand.java</span></div><h1>TimeMagicCommand.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.magic.command.functionality;
+
+import com.twosigma.beakerx.TryResult;
+import com.twosigma.beakerx.jvm.object.SimpleEvaluationObject;
+import com.twosigma.beakerx.kernel.Code;
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.kernel.magic.command.MagicCommandFunctionality;
+import com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutput;
+import com.twosigma.beakerx.message.Header;
+import com.twosigma.beakerx.message.Message;
+import org.apache.commons.cli.CommandLine;
+import org.apache.commons.cli.CommandLineParser;
+import org.apache.commons.cli.Options;
+import org.apache.commons.cli.ParseException;
+import org.apache.commons.cli.PosixParser;
+import org.apache.commons.text.StrTokenizer;
+
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+
+import static com.twosigma.beakerx.kernel.PlainCode.createSimpleEvaluationObject;
+
+public abstract class TimeMagicCommand implements MagicCommandFunctionality {
+
+  protected KernelFunctionality kernel;
+
+<span class="nc" id="L48">  public TimeMagicCommand(KernelFunctionality kernel) {</span>
+<span class="nc" id="L49">    this.kernel = kernel;</span>
+<span class="nc" id="L50">  }</span>
+
+  public MagicCommandOutput time(String codeToExecute, Message message, int executionCount, boolean showResult) {
+<span class="nc" id="L53">    CompletableFuture&lt;TimeMeasureData&gt; compileTime = new CompletableFuture&lt;&gt;();</span>
+
+<span class="nc" id="L55">    ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();</span>
+<span class="nc" id="L56">    long currentThreadId = Thread.currentThread().getId();</span>
+
+<span class="nc" id="L58">    Long startWallTime = System.nanoTime();</span>
+<span class="nc" id="L59">    Long startCpuTotalTime = threadMXBean.getCurrentThreadCpuTime();</span>
+<span class="nc" id="L60">    Long startUserTime = threadMXBean.getCurrentThreadUserTime();</span>
+
+<span class="nc" id="L62">    SimpleEvaluationObject simpleEvaluationObject = createSimpleEvaluationObject(codeToExecute, kernel, message, executionCount);</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">    if (!showResult) {</span>
+<span class="nc" id="L64">      simpleEvaluationObject.noResult();</span>
+    }
+
+<span class="nc" id="L67">    TryResult either = kernel.executeCode(codeToExecute, simpleEvaluationObject);</span>
+
+<span class="nc" id="L69">    Long endWallTime = System.nanoTime();</span>
+<span class="nc" id="L70">    Long endCpuTotalTime = threadMXBean.getThreadCpuTime(currentThreadId);</span>
+<span class="nc" id="L71">    Long endUserTime = threadMXBean.getThreadUserTime(currentThreadId);</span>
+
+<span class="nc" id="L73">    compileTime.complete(new TimeMeasureData(endCpuTotalTime - startCpuTotalTime,</span>
+<span class="nc" id="L74">            endUserTime - startUserTime,</span>
+<span class="nc" id="L75">            endWallTime - startWallTime));</span>
+<span class="nc" id="L76">    String messageInfo = &quot;CPU times: user %s, sys: %s, total: %s \nWall Time: %s\n&quot;;</span>
+
+    try {
+<span class="nc" id="L79">      TimeMeasureData timeMeasuredData = compileTime.get();</span>
+
+<span class="nc" id="L81">      return new MagicCommandOutput(MagicCommandOutput.Status.OK,</span>
+<span class="nc" id="L82">              String.format(messageInfo,</span>
+<span class="nc" id="L83">                      format(timeMeasuredData.getCpuUserTime()),</span>
+<span class="nc" id="L84">                      format(timeMeasuredData.getCpuTotalTime() - timeMeasuredData.getCpuUserTime()),</span>
+<span class="nc" id="L85">                      format(timeMeasuredData.getCpuTotalTime()),</span>
+<span class="nc" id="L86">                      format(timeMeasuredData.getWallTime())),</span>
+              either,
+              simpleEvaluationObject);
+
+<span class="nc" id="L90">    } catch (InterruptedException | ExecutionException e) {</span>
+<span class="nc" id="L91">      return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, &quot;There occurs problem during measuring time for your statement.&quot;);</span>
+    }
+  }
+
+  private String format(Long nanoSeconds) {
+<span class="nc bnc" id="L96" title="All 2 branches missed.">    if (nanoSeconds &lt; 1000) {</span>
+      //leave in ns
+<span class="nc" id="L98">      return nanoSeconds + &quot; ns&quot;;</span>
+<span class="nc bnc" id="L99" title="All 4 branches missed.">    } else if (nanoSeconds &gt;= 1000 &amp;&amp; nanoSeconds &lt; 1_000_000) {</span>
+      //convert to µs
+<span class="nc" id="L101">      return TimeUnit.NANOSECONDS.toMicros(nanoSeconds) + &quot; µs&quot;;</span>
+<span class="nc bnc" id="L102" title="All 4 branches missed.">    } else if (nanoSeconds &gt; 1_000_000 &amp;&amp; nanoSeconds &lt; 1_000_000_000) {</span>
+      //convert to ms
+<span class="nc" id="L104">      return TimeUnit.NANOSECONDS.toMillis(nanoSeconds) + &quot; ms&quot;;</span>
+    } else {
+      //convert to s
+<span class="nc" id="L107">      return TimeUnit.NANOSECONDS.toSeconds(nanoSeconds) + &quot; s&quot;;</span>
+    }
+  }
+
+  protected MagicCommandOutput timeIt(TimeItOption timeItOption, String codeToExecute, Message message, int executionCount, boolean showResult) {
+<span class="nc" id="L112">    String output = &quot;%s ± %s per loop (mean ± std. dev. of %d run, %d loop each)&quot;;</span>
+
+<span class="nc bnc" id="L114" title="All 2 branches missed.">    if (timeItOption.getNumber() &lt; 0) {</span>
+<span class="nc" id="L115">      return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, &quot;Number of execution must be bigger then 0&quot;);</span>
+    }
+<span class="nc bnc" id="L117" title="All 2 branches missed.">    int number = timeItOption.getNumber() == 0 ? getBestNumber(codeToExecute, showResult,message) : timeItOption.getNumber();</span>
+
+<span class="nc bnc" id="L119" title="All 2 branches missed.">    if (timeItOption.getRepeat() == 0) {</span>
+<span class="nc" id="L120">      return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, &quot;Repeat value must be bigger then 0&quot;);</span>
+    }
+
+<span class="nc" id="L123">    SimpleEvaluationObject seo = createSimpleEvaluationObject(codeToExecute, kernel, message, executionCount);</span>
+<span class="nc" id="L124">    seo.noResult();</span>
+
+<span class="nc" id="L126">    TryResult either = kernel.executeCode(codeToExecute, seo);</span>
+
+    try {
+
+<span class="nc bnc" id="L130" title="All 2 branches missed.">      if (either.isError()) {</span>
+<span class="nc" id="L131">        return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, &quot;Please correct your statement&quot;);</span>
+      }
+
+<span class="nc" id="L134">      List&lt;Long&gt; allRuns = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L135">      List&lt;Long&gt; timings = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L137">      CompletableFuture&lt;Boolean&gt; isReady = new CompletableFuture&lt;&gt;();</span>
+
+<span class="nc" id="L139">      IntStream.range(0, timeItOption.getRepeat()).forEach(repeatIter -&gt; {</span>
+<span class="nc" id="L140">        IntStream.range(0, number).forEach(numberIter -&gt; {</span>
+<span class="nc" id="L141">          SimpleEvaluationObject seo2 = createSimpleEvaluationObject(codeToExecute, kernel, message, executionCount);</span>
+<span class="nc" id="L142">          seo2.noResult();</span>
+<span class="nc" id="L143">          Long startOfEvaluationInNanoseconds = System.nanoTime();</span>
+<span class="nc" id="L144">          TryResult result = kernel.executeCode(codeToExecute, seo2);</span>
+<span class="nc" id="L145">          Long endOfEvaluationInNanoseconds = System.nanoTime();</span>
+<span class="nc" id="L146">          allRuns.add(endOfEvaluationInNanoseconds - startOfEvaluationInNanoseconds);</span>
+<span class="nc bnc" id="L147" title="All 4 branches missed.">          if (repeatIter == timeItOption.getRepeat() - 1 &amp;&amp; numberIter == number - 1) {</span>
+<span class="nc" id="L148">            isReady.complete(true);</span>
+          }
+<span class="nc" id="L150">        });</span>
+<span class="nc" id="L151">      });</span>
+
+<span class="nc bnc" id="L153" title="All 2 branches missed.">      if (isReady.get()) {</span>
+<span class="nc" id="L154">        allRuns.forEach(run -&gt; timings.add(run / number));</span>
+
+        //calculating average
+<span class="nc" id="L157">        long average = timings.stream()</span>
+<span class="nc" id="L158">                .reduce((aLong, aLong2) -&gt; aLong + aLong2)</span>
+<span class="nc" id="L159">                .orElse(0L) / timings.size();</span>
+<span class="nc" id="L160">        double stdev = Math.pow(timings.stream().map(currentValue -&gt; Math.pow(currentValue - average, 2))</span>
+<span class="nc" id="L161">                .reduce((aDouble, aDouble2) -&gt; aDouble + aDouble2)</span>
+<span class="nc" id="L162">                .orElse(0.0) / timings.size(), 0.5);</span>
+
+<span class="nc bnc" id="L164" title="All 2 branches missed.">        if (timeItOption.getQuietMode()) {</span>
+<span class="nc" id="L165">          output = &quot;&quot;;</span>
+        } else {
+<span class="nc" id="L167">          output = String.format(output, format(average), format((long) stdev), timeItOption.getRepeat(), number);</span>
+        }
+
+<span class="nc" id="L170">        return new MagicCommandOutput(MagicCommandOutput.Status.OK, output);</span>
+      }
+<span class="nc" id="L172">    } catch (InterruptedException | ExecutionException e) {</span>
+<span class="nc" id="L173">      return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, &quot;There occurs problem with &quot; + e.getMessage());</span>
+<span class="nc" id="L174">    }</span>
+<span class="nc" id="L175">    return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, &quot;There occurs problem with timeIt operations&quot;);</span>
+  }
+
+  protected TimeItOption buildTimeItOption(Code code) {
+<span class="nc" id="L179">    TimeItOption timeItOption = new TimeItOption();</span>
+
+    try {
+<span class="nc" id="L182">      StrTokenizer tokenizer = new StrTokenizer(code.asString());</span>
+
+<span class="nc" id="L184">      CommandLineParser parser = new PosixParser();</span>
+<span class="nc" id="L185">      CommandLine cmd = parser.parse(createForTimeIt(), tokenizer.getTokenArray());</span>
+
+<span class="nc bnc" id="L187" title="All 2 branches missed.">      if (cmd.hasOption('n')) {</span>
+<span class="nc" id="L188">        timeItOption.setNumber(Integer.valueOf(cmd.getOptionValue('n')));</span>
+      }
+<span class="nc bnc" id="L190" title="All 2 branches missed.">      if (cmd.hasOption('r')) {</span>
+<span class="nc" id="L191">        timeItOption.setRepeat(Integer.valueOf(cmd.getOptionValue('r')));</span>
+      }
+<span class="nc bnc" id="L193" title="All 2 branches missed.">      if (cmd.hasOption('q')) {</span>
+<span class="nc" id="L194">        timeItOption.setQuietMode(true);</span>
+      }
+
+<span class="nc" id="L197">    } catch (ParseException e) {</span>
+<span class="nc" id="L198">      throw new IllegalArgumentException(e.getMessage());</span>
+<span class="nc" id="L199">    } catch (NumberFormatException e) {</span>
+<span class="nc" id="L200">      throw new IllegalArgumentException(&quot;Expected value must be a number &quot; + e.getMessage().toLowerCase());</span>
+<span class="nc" id="L201">    }</span>
+
+<span class="nc" id="L203">    return timeItOption;</span>
+  }
+
+  private Options createForTimeIt() {
+<span class="nc" id="L207">    Options options = new Options();</span>
+<span class="nc" id="L208">    options.addOption(&quot;n&quot;, true, &quot;Execute the given statement &lt;N&gt; times in a loop&quot;);</span>
+<span class="nc" id="L209">    options.addOption(&quot;r&quot;, true, &quot;Repeat the loop iteration &lt;R&gt; times and take the best result. Default: 3&quot;);</span>
+<span class="nc" id="L210">    options.addOption(&quot;q&quot;, false, &quot;Quiet, do not print result.&quot;);</span>
+
+<span class="nc" id="L212">    return options;</span>
+  }
+
+  private int getBestNumber(String codeToExecute, boolean showResult, Message message) {
+<span class="nc bnc" id="L216" title="All 2 branches missed.">    for (int value = 0; value &lt; 10; ) {</span>
+<span class="nc" id="L217">      Double numberOfExecution = Math.pow(10, value);</span>
+<span class="nc" id="L218">      CompletableFuture&lt;Boolean&gt; keepLooking = new CompletableFuture&lt;&gt;();</span>
+
+<span class="nc" id="L220">      Long startTime = System.nanoTime();</span>
+<span class="nc" id="L221">      IntStream.range(0, numberOfExecution.intValue()).forEach(indexOfExecution -&gt; {</span>
+<span class="nc" id="L222">        SimpleEvaluationObject simpleEvaluationObject = createSimpleEvaluationObject(</span>
+<span class="nc" id="L223">                codeToExecute, kernel, new Message(new Header(message.type(), message.getHeader().getSession())), 0);</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        if (!showResult) {</span>
+<span class="nc" id="L225">          simpleEvaluationObject.noResult();</span>
+        }
+
+<span class="nc" id="L228">        kernel.executeCode(codeToExecute, simpleEvaluationObject);</span>
+<span class="nc bnc" id="L229" title="All 2 branches missed.">        if (numberOfExecution.intValue() - 1 == indexOfExecution) {</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">          if (TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - startTime) &gt; 0.2) {</span>
+<span class="nc" id="L231">            keepLooking.complete(false);</span>
+          } else {
+<span class="nc" id="L233">            keepLooking.complete(true);</span>
+          }
+        }
+<span class="nc" id="L236">      });</span>
+
+      try {
+<span class="nc bnc" id="L239" title="All 2 branches missed.">        if (keepLooking.get()) {</span>
+<span class="nc" id="L240">          value++;</span>
+        } else {
+<span class="nc" id="L242">          return numberOfExecution.intValue();</span>
+        }
+<span class="nc" id="L244">      } catch (ExecutionException | InterruptedException e) {</span>
+<span class="nc" id="L245">        throw new IllegalStateException(&quot;Cannot create best number of execution.&quot;);</span>
+<span class="nc" id="L246">      }</span>
+<span class="nc" id="L247">    }</span>
+
+<span class="nc" id="L249">    throw new IllegalStateException(&quot;Cannot create best number of execution.&quot;);</span>
+  }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

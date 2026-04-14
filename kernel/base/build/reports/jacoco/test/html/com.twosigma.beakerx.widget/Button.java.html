@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Button.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">Button.java</span></div><h1>Button.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import com.twosigma.beakerx.BeakerXClientManager;
+import com.twosigma.beakerx.handler.Handler;
+import com.twosigma.beakerx.message.Message;
+
+import java.io.Serializable;
+import java.util.HashMap;
+
+import static com.twosigma.beakerx.kernel.Utils.EMPTY_STRING;
+
+public class Button extends ValueWidget&lt;Boolean&gt; {
+
+  public static final String VIEW_NAME_VALUE = &quot;ButtonView&quot;;
+  public static final String MODEL_NAME_VALUE = &quot;ButtonModel&quot;;
+
+  public static final String TOOLTIP = &quot;tooltip&quot;;
+  public static final String TAG = &quot;tag&quot;;
+  public static final String ICON = &quot;icon&quot;;
+  public static final String BUTTON_STYLE = &quot;button_style&quot;;
+
+<span class="nc" id="L37">  private String tooltip = EMPTY_STRING;</span>
+  private String tag;
+<span class="nc" id="L39">  private String icon = EMPTY_STRING;</span>
+<span class="nc" id="L40">  private String button_style = EMPTY_STRING;</span>
+<span class="nc" id="L41">  private ActionPerformed actionPerformed = null;</span>
+
+  public Button() {
+<span class="nc" id="L44">    super();</span>
+<span class="nc" id="L45">    this.style = new ButtonStyle();</span>
+<span class="nc" id="L46">    getComm().addMsgCallbackList((Handler&lt;Message&gt;) this::handleOnClick);</span>
+<span class="nc" id="L47">    openComm();</span>
+<span class="nc" id="L48">  }</span>
+
+  @Override
+  public void updateValue(Object value) {
+
+<span class="nc" id="L53">  }</span>
+
+  @Override
+  protected HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content) {
+<span class="nc" id="L57">    super.content(content);</span>
+<span class="nc" id="L58">    content.put(TOOLTIP, tooltip);</span>
+<span class="nc" id="L59">    content.put(ICON, icon);</span>
+<span class="nc" id="L60">    content.put(BUTTON_STYLE, button_style);</span>
+<span class="nc" id="L61">    return content;</span>
+  }
+
+
+  public String getTooltip() {
+<span class="nc" id="L66">    return tooltip;</span>
+  }
+
+  public void setTooltip(String tooltip) {
+<span class="nc" id="L70">    this.tooltip = tooltip;</span>
+<span class="nc" id="L71">    sendUpdate(TOOLTIP, tooltip);</span>
+<span class="nc" id="L72">  }</span>
+
+  public String getTag() {
+<span class="nc" id="L75">    return tag;</span>
+  }
+
+  public void setTag(String tag) {
+<span class="nc" id="L79">    this.tag = tag;</span>
+<span class="nc" id="L80">    sendUpdate(TAG, tag);</span>
+<span class="nc" id="L81">  }</span>
+
+  public String getIcon() {
+<span class="nc" id="L84">    return icon;</span>
+  }
+
+  public void setIcon(String tag) {
+<span class="nc" id="L88">    this.icon = tag;</span>
+<span class="nc" id="L89">    sendUpdate(ICON, icon);</span>
+<span class="nc" id="L90">  }</span>
+
+  public void registerOnClick(ActionPerformed actionPerformed) {
+<span class="nc" id="L93">    this.actionPerformed = actionPerformed;</span>
+<span class="nc" id="L94">  }</span>
+
+  private void handleOnClick(Message message) {
+<span class="nc" id="L97">    handleCommEventSync(message, CommActions.CLICK, this::onClick);</span>
+<span class="nc" id="L98">  }</span>
+
+  public void onClick(HashMap content, Message message) {
+<span class="nc bnc" id="L101" title="All 2 branches missed.">    if (actionPerformed != null) {</span>
+<span class="nc" id="L102">      actionPerformed.executeAction(content, message);</span>
+    }
+<span class="nc bnc" id="L104" title="All 4 branches missed.">    if (getTag() != null &amp;&amp; !getTag().isEmpty()) {</span>
+<span class="nc" id="L105">      BeakerXClientManager.get().runByTag(getTag());</span>
+    }
+<span class="nc" id="L107">  }</span>
+
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L112">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L117">    return VIEW_NAME_VALUE;</span>
+  }
+
+  @Override
+  public Boolean getValueFromObject(Object input) {
+<span class="nc" id="L122">    return getBoolean(input);</span>
+  }
+
+  public String getButton_style() {
+<span class="nc" id="L126">    return button_style;</span>
+  }
+
+  public void setButton_style(String button_style) {
+<span class="nc" id="L130">    this.button_style = button_style;</span>
+<span class="nc" id="L131">    sendUpdate(BUTTON_STYLE, button_style);</span>
+<span class="nc" id="L132">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

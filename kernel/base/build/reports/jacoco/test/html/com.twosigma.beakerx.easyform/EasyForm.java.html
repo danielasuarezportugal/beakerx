@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EasyForm.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.easyform</a> &gt; <span class="el_source">EasyForm.java</span></div><h1>EasyForm.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2015 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.easyform;
+
+import com.twosigma.beakerx.easyform.formitem.ListComponent;
+import com.twosigma.beakerx.easyform.formitem.LoadValuesButton;
+import com.twosigma.beakerx.easyform.formitem.SaveValuesButton;
+import com.twosigma.beakerx.easyform.formitem.widgets.ButtonComponentWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.CheckBoxGroupWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.CheckBoxWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.ComboBoxWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.DatePickerComponentWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.PasswordWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.RadioButtonComponentWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.SelectMultipleSingleWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.SelectMultipleWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.TextAreaWidget;
+import com.twosigma.beakerx.easyform.formitem.widgets.TextFieldWidget;
+import com.twosigma.beakerx.widget.DOMWidget;
+import com.twosigma.beakerx.widget.DisplayableWidget;
+import com.twosigma.beakerx.widget.ValueWidget;
+import com.twosigma.beakerx.widget.Widget;
+import com.twosigma.beakerx.widget.WidgetItem;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@SuppressWarnings(&quot;unchecked&quot;)
+public class EasyForm extends ObservableMap&lt;String, Object&gt; implements DisplayableWidget, WidgetItem {
+
+<span class="nc" id="L51">  public static final Integer HORIZONTAL = 1;</span>
+<span class="nc" id="L52">  public static final Integer VERTICAL = 2;</span>
+<span class="nc" id="L53">  private static final Integer AUTO_SIZE = 20;</span>
+
+  private final String caption;
+<span class="nc" id="L56">  private Boolean ready = Boolean.FALSE;</span>
+<span class="nc" id="L57">  private Map&lt;String, EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt;&gt; componentMap = new LinkedHashMap&lt;&gt;();</span>
+  private SaveValuesButton saveValuesButton;
+  private LoadValuesButton loadValuesButton;
+
+<span class="nc" id="L61">  public EasyForm(final String caption) {</span>
+<span class="nc" id="L62">    this.caption = caption;</span>
+<span class="nc" id="L63">  }</span>
+
+  public void addSaveValuesButton(final String path) {
+<span class="nc" id="L66">    SaveValuesButton button = new SaveValuesButton();</span>
+<span class="nc" id="L67">    button.setPath(path);</span>
+<span class="nc" id="L68">    this.saveValuesButton = button;</span>
+<span class="nc" id="L69">  }</span>
+
+  public void addLoadValuesButton(final String path) {
+<span class="nc" id="L72">    LoadValuesButton button = new LoadValuesButton();</span>
+<span class="nc" id="L73">    button.setPath(path);</span>
+<span class="nc" id="L74">    this.loadValuesButton = button;</span>
+<span class="nc" id="L75">  }</span>
+
+  public EasyFormComponent addTextField(final String label) throws Exception {
+<span class="nc" id="L78">    return addTextField(label, -1);</span>
+  }
+
+  public EasyFormComponent addTextField(final String label, final Integer size) throws Exception {
+<span class="nc" id="L82">    TextFieldWidget textField = new TextFieldWidget();</span>
+<span class="nc" id="L83">    textField.registerUpdateValueCallback(textField::fireChanged);</span>
+<span class="nc" id="L84">    textField.setLabel(label);</span>
+<span class="nc" id="L85">    textField.setSize(size);</span>
+<span class="nc" id="L86">    return addComponentOrThrow(label, textField);</span>
+  }
+
+  public EasyFormComponent addPasswordField(final String label) throws Exception {
+<span class="nc" id="L90">    return addPasswordField(label, -1);</span>
+  }
+
+  public EasyFormComponent addPasswordField(String label, int size) throws Exception {
+<span class="nc" id="L94">    PasswordWidget passwordWidget = new PasswordWidget();</span>
+<span class="nc" id="L95">    passwordWidget.registerUpdateValueCallback(passwordWidget::fireChanged);</span>
+<span class="nc" id="L96">    passwordWidget.setLabel(label);</span>
+<span class="nc" id="L97">    passwordWidget.setSize(size);</span>
+<span class="nc" id="L98">    return addComponentOrThrow(label, passwordWidget);</span>
+  }
+
+  public EasyFormComponent addTextArea(final String label) throws Exception {
+<span class="nc" id="L102">    return addTextArea(label, null, TextAreaWidget.AUTO_WIDTH, TextAreaWidget.AUTO_HEIGHT);</span>
+  }
+
+  public EasyFormComponent addTextArea(final String label, final Integer cols, final Integer rows)
+          throws Exception {
+<span class="nc" id="L107">    return addTextArea(label, null, cols, rows);</span>
+  }
+
+  public EasyFormComponent addTextArea(final String label, final String initialValue) throws Exception {
+<span class="nc" id="L111">    return addTextArea(label, initialValue, TextAreaWidget.AUTO_WIDTH, TextAreaWidget.AUTO_HEIGHT);</span>
+  }
+
+  public EasyFormComponent addTextArea(final String label,
+                                       final String initialValue,
+                                       final Integer cols,
+                                       final Integer rows) throws Exception {
+<span class="nc" id="L118">    TextAreaWidget textArea = new TextAreaWidget();</span>
+<span class="nc" id="L119">    textArea.registerUpdateValueCallback(textArea::fireChanged);</span>
+<span class="nc" id="L120">    textArea.setLabel(label);</span>
+<span class="nc" id="L121">    textArea.setCols(cols);</span>
+<span class="nc" id="L122">    textArea.setRows(rows);</span>
+<span class="nc" id="L123">    textArea.setValue(initialValue);</span>
+<span class="nc" id="L124">    return addComponentOrThrow(label, textArea);</span>
+  }
+
+  public EasyFormComponent addCheckBox(final String label) throws Exception {
+<span class="nc" id="L128">    return addCheckBox(label, Boolean.FALSE);</span>
+  }
+
+  public EasyFormComponent addCheckBox(final String label, final Boolean value) throws Exception {
+<span class="nc" id="L132">    CheckBoxWidget checkBox = new CheckBoxWidget();</span>
+<span class="nc" id="L133">    checkBox.registerUpdateValueCallback(checkBox::fireChanged);</span>
+<span class="nc" id="L134">    checkBox.setLabel(label);</span>
+<span class="nc" id="L135">    checkBox.setValue(String.valueOf(value));</span>
+<span class="nc" id="L136">    return addComponentOrThrow(label, checkBox);</span>
+  }
+
+  public EasyFormComponent addComboBox(final String label,
+                                       final Collection&lt;String&gt; values) throws Exception {
+<span class="nc" id="L141">    return addComboBox(label, values, Boolean.FALSE);</span>
+  }
+
+  public EasyFormComponent addComboBox(final String label,
+                                       final Collection&lt;String&gt; values,
+                                       final Boolean editable) throws Exception {
+<span class="nc" id="L147">    return addComboBox(label, values, editable, EasyForm.AUTO_SIZE);</span>
+  }
+
+  public EasyFormComponent addComboBox(final String label,
+                                       final Collection&lt;String&gt; values,
+                                       final Boolean editable,
+                                       final Integer size) throws Exception {
+<span class="nc" id="L154">    ComboBoxWidget comboBox = new ComboBoxWidget();</span>
+<span class="nc" id="L155">    comboBox.registerUpdateValueCallback(comboBox::fireChanged);</span>
+<span class="nc" id="L156">    comboBox.setLabel(label);</span>
+<span class="nc" id="L157">    comboBox.setEditable(editable);</span>
+<span class="nc" id="L158">    comboBox.setValues(values);</span>
+<span class="nc" id="L159">    comboBox.setSize(size);</span>
+<span class="nc bnc" id="L160" title="All 4 branches missed.">    if (values != null &amp;&amp; values.size() &gt; 0) {</span>
+<span class="nc" id="L161">      comboBox.setValue(values.iterator().next());</span>
+    }
+<span class="nc" id="L163">    return addComponentOrThrow(label, comboBox);</span>
+  }
+
+  public EasyFormComponent addList(final String label,
+                                   final Collection&lt;String&gt; values) throws Exception {
+<span class="nc" id="L168">    return addList(label, values, Boolean.TRUE, values.size());</span>
+  }
+
+  public EasyFormComponent addList(final String label,
+                                   final Collection&lt;String&gt; values,
+                                   final Boolean multipleSelection) throws Exception {
+<span class="nc" id="L174">    return addList(label, values, multipleSelection, values.size());</span>
+  }
+
+  public EasyFormComponent addList(final String label,
+                                   final Collection&lt;String&gt; values,
+                                   final Integer size) throws Exception {
+<span class="nc" id="L180">    return addList(label, values, Boolean.TRUE, size);</span>
+  }
+
+  public EasyFormComponent addList(final String label,
+                                   final Collection&lt;String&gt; values,
+                                   final Boolean multipleSelection,
+                                   final Integer size) throws Exception {
+
+<span class="nc bnc" id="L188" title="All 2 branches missed.">    ListComponent list = (multipleSelection) ? createSelectMultipleWidget() : createSelectMultipleSingleWidget();</span>
+<span class="nc" id="L189">    list.setLabel(label);</span>
+<span class="nc" id="L190">    list.setSize(size);</span>
+<span class="nc" id="L191">    list.setMultipleSelection(multipleSelection);</span>
+<span class="nc" id="L192">    list.setValues(values);</span>
+<span class="nc" id="L193">    list.setValue(Collections.EMPTY_LIST);</span>
+<span class="nc" id="L194">    return addComponentOrThrow(label, list);</span>
+  }
+
+  private ListComponent createSelectMultipleSingleWidget() {
+<span class="nc" id="L198">    SelectMultipleSingleWidget list = new SelectMultipleSingleWidget();</span>
+<span class="nc" id="L199">    list.registerUpdateValueCallback(list::fireChanged);</span>
+<span class="nc" id="L200">    return list;</span>
+  }
+
+  private ListComponent createSelectMultipleWidget() {
+<span class="nc" id="L204">    SelectMultipleWidget list = new SelectMultipleWidget();</span>
+<span class="nc" id="L205">    list.registerUpdateValueCallback(list::fireChanged);</span>
+<span class="nc" id="L206">    return list;</span>
+  }
+
+  public EasyFormComponent addRadioButtons(final String label,
+                                           final Collection&lt;String&gt; values) throws Exception {
+<span class="nc" id="L211">    return addRadioButtons(label, values, EasyForm.VERTICAL);</span>
+  }
+
+  public EasyFormComponent addRadioButtons(final String label,
+                                           final Collection&lt;String&gt; values,
+                                           final Integer orientation) throws Exception {
+<span class="nc" id="L217">    RadioButtonComponentWidget radioButtonComponent = new RadioButtonComponentWidget(values, EasyForm.HORIZONTAL.equals(orientation));</span>
+<span class="nc" id="L218">    radioButtonComponent.setLabel(label);</span>
+<span class="nc" id="L219">    radioButtonComponent.registerUpdateValueCallback(radioButtonComponent::fireChanged);</span>
+<span class="nc" id="L220">    return addComponentOrThrow(label, radioButtonComponent);</span>
+  }
+
+  public EasyFormComponent addCheckBoxes(final String label,
+                                         final Collection&lt;String&gt; values) throws Exception {
+<span class="nc" id="L225">    return addCheckBoxes(label, values, EasyForm.VERTICAL);</span>
+  }
+
+  public EasyFormComponent addCheckBoxes(final String label,
+                                         final Collection&lt;String&gt; values,
+                                         final Integer orientation) throws Exception {
+<span class="nc" id="L231">    CheckBoxGroupWidget checkBoxGroup = new CheckBoxGroupWidget(values, EasyForm.HORIZONTAL.equals(orientation));</span>
+<span class="nc" id="L232">    checkBoxGroup.setLabel(label);</span>
+<span class="nc" id="L233">    checkBoxGroup.registerUpdateValueCallback(checkBoxGroup::fireChanged);</span>
+<span class="nc" id="L234">    return addComponentOrThrow(label, checkBoxGroup);</span>
+  }
+
+  public DatePickerComponentWidget addDatePicker(final String label) throws Exception {
+<span class="nc" id="L238">    DatePickerComponentWidget datePickerComponent = new DatePickerComponentWidget();</span>
+<span class="nc" id="L239">    datePickerComponent.registerUpdateValueCallback(datePickerComponent::fireChanged);</span>
+<span class="nc" id="L240">    datePickerComponent.setLabel(label);</span>
+<span class="nc" id="L241">    addComponentOrThrow(label, datePickerComponent);</span>
+
+<span class="nc" id="L243">    return datePickerComponent;</span>
+  }
+
+  public ButtonComponentWidget addButton(final String label) throws Exception {
+<span class="nc" id="L247">    return addButton(label, null);</span>
+  }
+
+  public ButtonComponentWidget addButton(final String label, final String actionCellTag) throws Exception {
+<span class="nc" id="L251">    ButtonComponentWidget buttonComponent = new ButtonComponentWidget();</span>
+<span class="nc" id="L252">    buttonComponent.registerUpdateValueCallback(buttonComponent::fireChanged);</span>
+<span class="nc" id="L253">    buttonComponent.setLabel(label);</span>
+<span class="nc" id="L254">    buttonComponent.setTag(actionCellTag);</span>
+<span class="nc" id="L255">    addComponentOrThrow(label, buttonComponent);</span>
+<span class="nc" id="L256">    return buttonComponent;</span>
+  }
+
+  public EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt; addWidget(final String label, final ValueWidget&lt;?&gt; widget) throws Exception {
+<span class="nc" id="L260">    EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt; ret = new EasyFormComponent&lt;&gt;(widget);</span>
+<span class="nc" id="L261">    addComponentOrThrow(label, ret);</span>
+<span class="nc" id="L262">    return ret;</span>
+  }
+
+  private EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt; addComponentOrThrow(final String label,
+                                                                final EasyFormComponent component) throws Exception {
+<span class="nc bnc" id="L267" title="All 2 branches missed.">    if (getComponentMap().containsKey(label)) {</span>
+<span class="nc" id="L268">      throw new Exception(</span>
+<span class="nc" id="L269">              String.format(&quot;EasyForm already contains component with such label: %s.&quot;, label));</span>
+    } else {
+<span class="nc" id="L271">      getComponentMap().put(label, component);</span>
+    }
+<span class="nc" id="L273">    return component;</span>
+  }
+
+  public Map&lt;String, EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt;&gt; getComponentMap() {
+<span class="nc" id="L277">    return componentMap;</span>
+  }
+
+  public DOMWidget getWidget(String key) {
+<span class="nc" id="L281">    return getComponentMap().get(key).getWidget();</span>
+  }
+
+  public List&lt;Widget&gt; getCommFunctionalities() {
+<span class="nc" id="L285">    return componentMap.values().stream().map(EasyFormComponent::getWidget).collect(Collectors.toList());</span>
+  }
+
+  public boolean hasComponents() {
+<span class="nc bnc" id="L289" title="All 2 branches missed.">    return getComponentMap().size() &gt; 0;</span>
+  }
+
+
+  public boolean hasSaveValuesButton() {
+<span class="nc bnc" id="L294" title="All 2 branches missed.">    return this.saveValuesButton != null;</span>
+  }
+
+  public boolean hasLoadValuesButton() {
+<span class="nc bnc" id="L298" title="All 2 branches missed.">    return this.loadValuesButton != null;</span>
+  }
+
+  public SaveValuesButton getSaveValuesButton() {
+<span class="nc" id="L302">    return saveValuesButton;</span>
+  }
+
+  public LoadValuesButton getLoadValuesButton() {
+<span class="nc" id="L306">    return loadValuesButton;</span>
+  }
+
+  public String getCaption() {
+<span class="nc" id="L310">    return caption;</span>
+  }
+
+  private HashMap&lt;String, Object&gt; getValuesMap() {
+<span class="nc" id="L314">    return this.mapInstance;</span>
+  }
+
+  @Override
+  public Object get(final Object key) {
+<span class="nc" id="L319">    checkComponentExists((String) key);</span>
+<span class="nc" id="L320">    return getComponentMap().get(key).getValue();</span>
+  }
+
+  @Override
+  public String put(final String key, final Object value) {
+<span class="nc" id="L325">    checkComponentExists(key);</span>
+<span class="nc" id="L326">    final EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt; component = getComponentMap().get(key);</span>
+<span class="nc bnc" id="L327" title="All 2 branches missed.">    if (!component.checkValue(value)) {</span>
+<span class="nc" id="L328">      throw new IllegalArgumentException(</span>
+<span class="nc" id="L329">              String.format(&quot;\&quot;%s\&quot; is not a valid option for %s \&quot;%s\&quot;.&quot;,</span>
+<span class="nc" id="L330">                      value, component.getClass().getSimpleName(), key));</span>
+    }
+<span class="nc" id="L332">    final Object currentValue = component.formatValue(value);</span>
+<span class="nc bnc" id="L333" title="All 2 branches missed.">    final String previousValue = (component.getValue() == null) ? &quot;&quot; : component.getValue().toString();</span>
+<span class="nc" id="L334">    component.setValue(currentValue);</span>
+<span class="nc" id="L335">    getValuesMap().put(key, currentValue);</span>
+<span class="nc" id="L336">    setChanged();</span>
+<span class="nc" id="L337">    notifyObservers();</span>
+<span class="nc" id="L338">    component.fireChanged();</span>
+<span class="nc" id="L339">    return previousValue;</span>
+  }
+
+  private void checkComponentExists(final String key) {
+<span class="nc bnc" id="L343" title="All 2 branches missed.">    if (!componentExists(key)) {</span>
+<span class="nc" id="L344">      throw new IllegalArgumentException(</span>
+<span class="nc" id="L345">              String.format(&quot;The requested component \&quot;%s\&quot; does not exist.&quot;, key));</span>
+    }
+<span class="nc" id="L347">  }</span>
+
+  private boolean componentExists(final String key) {
+<span class="nc" id="L350">    return getComponentMap().containsKey(key);</span>
+  }
+
+  public void setEnabled(final String label, final Boolean enabled) {
+<span class="nc bnc" id="L354" title="All 4 branches missed.">    if (StringUtils.isNotEmpty(label) &amp;&amp; componentMap.containsKey(label)) {</span>
+<span class="nc" id="L355">      componentMap.get(label).setEnabled(enabled);</span>
+<span class="nc" id="L356">      setChanged();</span>
+<span class="nc" id="L357">      notifyObservers();</span>
+    }
+<span class="nc" id="L359">  }</span>
+
+  public Boolean isReady() {
+<span class="nc" id="L362">    return ready;</span>
+  }
+
+  public void setReady() {
+<span class="nc" id="L366">    this.ready = Boolean.TRUE;</span>
+<span class="nc bnc" id="L367" title="All 2 branches missed.">    for (EasyFormComponent&lt;ValueWidget&lt;?&gt;&gt; component : getComponentMap().values()) {</span>
+<span class="nc bnc" id="L368" title="All 2 branches missed.">      if (!component.isButton()) {</span>
+<span class="nc" id="L369">        getValuesMap().put(component.getLabel(), component.getValue());</span>
+      }
+<span class="nc" id="L371">      component.fireInit();</span>
+<span class="nc" id="L372">    }</span>
+<span class="nc" id="L373">  }</span>
+
+  public void setNotReady() {
+<span class="nc" id="L376">    this.ready = Boolean.FALSE;</span>
+<span class="nc" id="L377">  }</span>
+
+  public EasyFormView getView(){
+<span class="nc" id="L380">    EasyFormView easyFormView = new EasyFormView(this.getCommFunctionalities());</span>
+<span class="nc" id="L381">    easyFormView.setEasyFormName(this.getCaption());</span>
+<span class="nc" id="L382">    return easyFormView;</span>
+  }
+
+  @Override
+  public void display() {
+<span class="nc" id="L387">    this.setReady();</span>
+<span class="nc" id="L388">    this.getView().display();</span>
+<span class="nc" id="L389">  }</span>
+
+  @Override
+  public Widget asWidget() {
+<span class="nc" id="L393">    return getView();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

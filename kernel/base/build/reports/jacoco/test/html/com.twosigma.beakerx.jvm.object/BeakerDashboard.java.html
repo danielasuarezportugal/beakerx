@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BeakerDashboard.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.jvm.object</a> &gt; <span class="el_source">BeakerDashboard.java</span></div><h1>BeakerDashboard.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.jvm.object;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Observable;
+import java.io.IOException;
+
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonGenerationException;
+import com.twosigma.beakerx.util.SerializerUtil;
+import com.twosigma.beakerx.jvm.serialization.BeakerObjectConverter;
+
+public class BeakerDashboard extends Observable {
+
+  private String theStyle;
+  private String theClass;
+  
+  public class dashRow {
+    private final List&lt;dashColumn&gt; payload;
+    private String theClass;
+    private String theStyle;
+
+<span class="nc" id="L41">    protected dashRow() {</span>
+<span class="nc" id="L42">      payload = new ArrayList&lt;dashColumn&gt;();</span>
+<span class="nc" id="L43">    }</span>
+
+<span class="nc" id="L45">    public List&lt;dashColumn&gt; getColumns() { return payload; }</span>
+
+    public String getTheClass() {
+<span class="nc" id="L48">      return theClass;</span>
+    }
+    public void setTheClass(String c) {
+<span class="nc" id="L51">      theClass = c;</span>
+<span class="nc" id="L52">    }</span>
+
+    public String getTheStyle() {
+<span class="nc" id="L55">      return theStyle;</span>
+    }
+    public void setTheStyle(String s) {
+<span class="nc" id="L58">      theStyle = s;</span>
+<span class="nc" id="L59">    }</span>
+
+    public void addColumn(dashColumn o)  {
+<span class="nc" id="L62">      payload.add(o);</span>
+<span class="nc" id="L63">    }</span>
+
+    public void serialize(JsonGenerator jgen, BeakerObjectConverter boc) throws JsonGenerationException, IOException {
+<span class="nc" id="L66">      jgen.writeStartObject();</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">      if (theStyle!=null) jgen.writeStringField(&quot;thestyle&quot;, theStyle);</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">      if (theClass!=null) jgen.writeStringField(&quot;theclass&quot;, theClass);</span>
+<span class="nc" id="L69">      jgen.writeArrayFieldStart(&quot;cols&quot;);</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">      for (dashColumn r : payload)</span>
+<span class="nc" id="L71">        r.serialize(jgen, boc);</span>
+<span class="nc" id="L72">      jgen.writeEndArray();</span>
+<span class="nc" id="L73">      jgen.writeEndObject();</span>
+<span class="nc" id="L74">    }</span>
+  }
+
+  public class dashColumn {
+    private final List&lt;Object&gt; payload;
+    private String theClass;
+    private String theStyle;
+    private int w;
+
+<span class="nc" id="L83">    protected dashColumn(int _w) {</span>
+<span class="nc" id="L84">      payload = new ArrayList&lt;Object&gt;();</span>
+<span class="nc" id="L85">      w = _w;</span>
+<span class="nc" id="L86">    }</span>
+
+    public void serialize(JsonGenerator jgen, BeakerObjectConverter boc) throws JsonGenerationException, IOException {
+<span class="nc" id="L89">      jgen.writeStartObject();</span>
+<span class="nc" id="L90">      jgen.writeNumberField(&quot;width&quot;, w);</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">      if (theStyle!=null) jgen.writeStringField(&quot;thestyle&quot;, theStyle);</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">      if (theClass!=null) jgen.writeStringField(&quot;theclass&quot;, theClass);</span>
+
+<span class="nc" id="L94">      jgen.writeArrayFieldStart(&quot;payload&quot;);</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">      for (Object o : payload) {</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if ( o instanceof dashRow ) {</span>
+<span class="nc" id="L97">          ((dashRow) o).serialize(jgen, boc);</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        } else if (!boc.writeObject(o, jgen, true))</span>
+<span class="nc" id="L99">          jgen.writeObject(o.toString());</span>
+<span class="nc" id="L100">      }</span>
+<span class="nc" id="L101">      jgen.writeEndArray();</span>
+<span class="nc" id="L102">      jgen.writeEndObject();</span>
+<span class="nc" id="L103">    }</span>
+
+<span class="nc" id="L105">    public List&lt;Object&gt; getPayload() { return payload; }</span>
+
+    public String getTheClass() {
+<span class="nc" id="L108">      return theClass;</span>
+    }
+    public void setTheClass(String c) {
+<span class="nc" id="L111">      theClass = c;</span>
+<span class="nc" id="L112">    }</span>
+
+    public String getTheStyle() {
+<span class="nc" id="L115">      return theStyle;</span>
+    }
+    public void setTheStyle(String s) {
+<span class="nc" id="L118">      theStyle = s;</span>
+<span class="nc" id="L119">    }</span>
+    public int getWidth() {
+<span class="nc" id="L121">      return w;</span>
+    }
+    public void setWidth(int _w) {
+<span class="nc" id="L124">      w = _w;</span>
+<span class="nc" id="L125">    }</span>
+
+    public void addItem(Object o) throws Exception {
+<span class="nc bnc" id="L128" title="All 2 branches missed.">      if ( o instanceof dashColumn )</span>
+<span class="nc" id="L129">        throw new Exception(&quot;ERROR: cannot add a column inside a column&quot;);</span>
+<span class="nc" id="L130">      payload.add(o);</span>
+<span class="nc" id="L131">    }</span>
+  }
+
+  public final List&lt;dashRow&gt; content;
+
+<span class="nc" id="L136">  public BeakerDashboard() {</span>
+<span class="nc" id="L137">    content = new ArrayList&lt;dashRow&gt;();</span>
+<span class="nc" id="L138">  }</span>
+
+<span class="nc" id="L140">  public String getTheStyle() { return theStyle; }</span>
+<span class="nc" id="L141">  public String getTheClass() { return theClass; }</span>
+<span class="nc" id="L142">  public void setTheStyle(String s) { theStyle = s; }</span>
+<span class="nc" id="L143">  public void setTheClass(String s) { theClass = s; }</span>
+
+<span class="nc" id="L145">  public List&lt;dashRow&gt; getRows() { return content; }</span>
+
+  public void addRow(dashRow o) {
+<span class="nc" id="L148">    content.add(o);</span>
+<span class="nc" id="L149">  }</span>
+
+<span class="nc" id="L151">  public dashRow newRow() { return new dashRow(); }</span>
+<span class="nc" id="L152">  public dashColumn newColumn(int w) { return new dashColumn(w); }</span>
+
+<span class="nc" id="L154">  public void clear() { content.clear();}</span>
+
+<span class="nc" id="L156">  public void redraw() { setChanged(); notifyObservers(); }</span>
+
+<span class="nc" id="L158">  public static class Serializer extends JsonSerializer&lt;BeakerDashboard&gt; {</span>
+
+    @Override
+    public void serialize(BeakerDashboard value, JsonGenerator jgen, SerializerProvider provider)
+        throws IOException, JsonProcessingException
+    {
+<span class="nc" id="L164">      synchronized(value) {</span>
+<span class="nc" id="L165">        jgen.writeStartObject();</span>
+<span class="nc" id="L166">        jgen.writeObjectField(&quot;update_time&quot;, System.currentTimeMillis());</span>
+<span class="nc" id="L167">        jgen.writeObjectField(&quot;type&quot;, SerializerUtil.getTypeName(value));</span>
+
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        if (value.getTheStyle()!=null) jgen.writeStringField(&quot;thestyle&quot;, value.getTheStyle());</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if (value.getTheClass()!=null) jgen.writeStringField(&quot;theclass&quot;, value.getTheClass());</span>
+<span class="nc" id="L171">        jgen.writeArrayFieldStart(&quot;rows&quot;);</span>
+<span class="nc" id="L172">        jgen.writeEndArray();</span>
+<span class="nc" id="L173">        jgen.writeEndObject();</span>
+<span class="nc" id="L174">      }</span>
+<span class="nc" id="L175">    }</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

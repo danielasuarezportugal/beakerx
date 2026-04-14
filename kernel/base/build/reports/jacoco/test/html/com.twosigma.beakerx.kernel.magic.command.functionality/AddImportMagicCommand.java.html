@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AddImportMagicCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.magic.command.functionality</a> &gt; <span class="el_source">AddImportMagicCommand.java</span></div><h1>AddImportMagicCommand.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.magic.command.functionality;
+
+import com.twosigma.beakerx.kernel.AddImportStatus;
+import com.twosigma.beakerx.kernel.ImportPath;
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.kernel.magic.command.MagicCommandExecutionParam;
+import com.twosigma.beakerx.kernel.magic.command.MagicCommandFunctionality;
+import com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutcomeItem;
+import com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutput;
+
+import static com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutcomeItem.Status.ERROR;
+import static com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutcomeItem.Status.OK;
+
+public class AddImportMagicCommand implements MagicCommandFunctionality {
+
+  public static final String IMPORT = &quot;%import&quot;;
+  private KernelFunctionality kernel;
+
+<span class="nc" id="L34">  public AddImportMagicCommand(KernelFunctionality kernel) {</span>
+<span class="nc" id="L35">    this.kernel = kernel;</span>
+<span class="nc" id="L36">  }</span>
+
+  @Override
+  public String getMagicCommandName() {
+<span class="nc" id="L40">    return IMPORT;</span>
+  }
+
+  @Override
+  public MagicCommandOutcomeItem execute(MagicCommandExecutionParam param) {
+<span class="nc" id="L45">    String command = param.getCommand();</span>
+<span class="nc" id="L46">    String[] parts = MagicCommandUtils.splitPath(command);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">    if (parts.length != 2) {</span>
+<span class="nc" id="L48">      return new MagicCommandOutput(ERROR, WRONG_FORMAT_MSG + IMPORT);</span>
+    }
+<span class="nc" id="L50">    ImportPath anImport = new ImportPath(parts[1]);</span>
+<span class="nc" id="L51">    AddImportStatus status = this.kernel.addImport(anImport);</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">    if (AddImportStatus.ERROR.equals(status)) {</span>
+<span class="nc" id="L53">      return new MagicCommandOutput(ERROR, &quot;Could not import &quot; + parts[1]);</span>
+    }
+<span class="nc" id="L55">    return new MagicCommandOutput(OK);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

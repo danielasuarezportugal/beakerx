@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HeatMapReducer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.serializer</a> &gt; <span class="el_source">HeatMapReducer.java</span></div><h1>HeatMapReducer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.chart.serializer;
+
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Arrays;
+import java.util.stream.IntStream;
+
+
+public class HeatMapReducer {
+
+  private final int nodeLimit;
+  private final int columnLimit;
+  private final int rowLimit;
+
+<span class="nc" id="L30">  public HeatMapReducer(int columnLimit, int rowLimit) {</span>
+<span class="nc" id="L31">    this.columnLimit = columnLimit;</span>
+<span class="nc" id="L32">    this.rowLimit = rowLimit;</span>
+<span class="nc" id="L33">    this.nodeLimit = this.columnLimit * this.rowLimit;</span>
+<span class="nc" id="L34">  }</span>
+
+  public Number[][] limitHeatmap(Number[][] data) {
+<span class="nc" id="L37">    Number[][] limitedElementsInRow = limitElementsInRow(data);</span>
+<span class="nc" id="L38">    int totalPoints = totalPoints(limitedElementsInRow);</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">    boolean tooManyRows = totalPoints &gt; nodeLimit;</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">    if (tooManyRows) {</span>
+<span class="nc" id="L41">      return limitRows(limitedElementsInRow);</span>
+    }
+<span class="nc" id="L43">    return limitedElementsInRow;</span>
+  }
+
+  private Number[][] limitRows(Number[][] limitedElementsInRow) {
+<span class="nc" id="L47">    int stepForRow = findStepForRow(limitedElementsInRow);</span>
+<span class="nc" id="L48">    Number[][] limitedRows = IntStream.range(0, limitedElementsInRow.length)</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">            .filter(n -&gt; n % stepForRow == 0)</span>
+<span class="nc" id="L50">            .mapToObj(index -&gt; limitedElementsInRow[index])</span>
+<span class="nc" id="L51">            .toArray(Number[][]::new);</span>
+<span class="nc" id="L52">    return limitedRows;</span>
+  }
+
+  @NotNull
+  private Number[][] limitElementsInRow(Number[][] data) {
+<span class="nc" id="L57">    Number[][] limitedElements = Arrays.stream(data).</span>
+<span class="nc" id="L58">            map(row -&gt; {</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">              if (row.length &gt; this.columnLimit) {</span>
+<span class="nc" id="L60">                int step = findStepForColumn(row);</span>
+<span class="nc" id="L61">                Number[] limitedRow = IntStream.range(0, row.length)</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">                        .filter(n -&gt; n % step == 0)</span>
+<span class="nc" id="L63">                        .mapToObj(index -&gt; row[index])</span>
+<span class="nc" id="L64">                        .toArray(Number[]::new);</span>
+<span class="nc" id="L65">                return limitedRow;</span>
+              } else {
+<span class="nc" id="L67">                return row;</span>
+              }
+<span class="nc" id="L69">            }).toArray(Number[][]::new);</span>
+
+<span class="nc" id="L71">    return limitedElements;</span>
+  }
+
+  private int findStepForRow(Number[][] data) {
+<span class="nc" id="L75">    int step = 2;</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">    while ((data.length / step) &gt; this.rowLimit) {</span>
+<span class="nc" id="L77">      step++;</span>
+    }
+<span class="nc" id="L79">    return step;</span>
+  }
+
+
+  private int findStepForColumn(Number[] row) {
+<span class="nc" id="L84">    int step = 2;</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">    while ((row.length / step) &gt; this.columnLimit) {</span>
+<span class="nc" id="L86">      step++;</span>
+    }
+<span class="nc" id="L88">    return step;</span>
+  }
+
+  public static int totalPoints(Number[][] data) {
+<span class="nc" id="L92">    return Arrays.stream(data).</span>
+<span class="nc" id="L93">            mapToInt(x -&gt; x.length).sum();</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

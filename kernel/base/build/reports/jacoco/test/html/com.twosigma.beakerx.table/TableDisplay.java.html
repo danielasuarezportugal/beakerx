@@ -1,0 +1,812 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TableDisplay.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.table</a> &gt; <span class="el_source">TableDisplay.java</span></div><h1>TableDisplay.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.table;
+
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.handler.Handler;
+import com.twosigma.beakerx.jvm.serialization.BasicObjectSerializer;
+import com.twosigma.beakerx.jvm.serialization.BeakerObjectConverter;
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.mimetype.MIMEContainer;
+import com.twosigma.beakerx.table.action.TableActionDetails;
+import com.twosigma.beakerx.table.format.TableDisplayStringFormat;
+import com.twosigma.beakerx.table.format.TimeStringFormat;
+import com.twosigma.beakerx.table.format.ValueStringFormat;
+import com.twosigma.beakerx.table.handlers.ValueChangeMsgCallbackHandler;
+import com.twosigma.beakerx.table.highlight.TableDisplayCellHighlighter;
+import com.twosigma.beakerx.table.highlight.ValueHighlighter;
+import com.twosigma.beakerx.table.renderer.TableDisplayCellRenderer;
+import com.twosigma.beakerx.widget.BeakerxWidget;
+import com.twosigma.beakerx.widget.ChangeItem;
+import com.twosigma.beakerx.widget.RunWidgetClosure;
+import org.apache.commons.collections.map.LinkedMap;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeAlignmentForColumn;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeAlignmentForType;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeCellHighlighters;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeColumnOrder;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeColumnsFrozen;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeColumnsVisible;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeDataFontSize;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeDoubleClickAction;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeFilteredValues;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeFontColor;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeHasIndex;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeHeaderFontSize;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeHeadersVertical;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeRendererForColumn;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeRendererForType;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeRowsToShow;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeStringFormatForColumn;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeStringFormatForType;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeTimeZone;
+import static com.twosigma.beakerx.table.TableDisplayToJson.serializeTooltips;
+import static com.twosigma.beakerx.table.TableDisplayUtils.transformToIndex;
+import static com.twosigma.beakerx.util.Preconditions.checkState;
+import static com.twosigma.beakerx.widget.CompiledCodeRunner.runCompiledCode;
+
+public class TableDisplay extends BeakerxWidget {
+
+  public static final String VIEW_NAME_VALUE = &quot;TableDisplayView&quot;;
+  public static final String MODEL_NAME_VALUE = &quot;TableDisplayModel&quot;;
+
+  public static final String TABLE_DISPLAY_SUBTYPE = &quot;TableDisplay&quot;;
+  public static final String LIST_OF_MAPS_SUBTYPE = &quot;ListOfMaps&quot;;
+  public static final String MATRIX_SUBTYPE = &quot;Matrix&quot;;
+  public static final String DICTIONARY_SUBTYPE = &quot;Dictionary&quot;;
+  public static final String THE_LENGTH_OF_TYPES_SHOULD_BE_SAME_AS_NUMBER_OF_COLUMNS = &quot;The length of types should be same as number of columns.&quot;;
+  public static final String LOAD_MORE_ROWS = &quot;loadMoreRows&quot;;
+
+<span class="nc" id="L83">  public int ROWS_LIMIT = 100000;</span>
+<span class="nc" id="L84">  public int ROW_LIMIT_TO_INDEX = 10000;</span>
+<span class="nc" id="L85">  private String rowLimitMsg = &quot;Note: table is too big to display.\n&quot; +</span>
+          &quot;      The limit is %s rows, but this table has %s rows. \n&quot; +
+          &quot;      The first %s rows are displayed as a preview.&quot;;
+
+<span class="nc" id="L89">  private Map&lt;ColumnType, TableDisplayStringFormat&gt; stringFormatForType = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L90">  private Map&lt;String, TableDisplayStringFormat&gt; stringFormatForColumn = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L91">  private Map&lt;ColumnType, TableDisplayCellRenderer&gt; rendererForType = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L92">  private Map&lt;String, TableDisplayCellRenderer&gt; rendererForColumn = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L93">  private Map&lt;ColumnType, TableDisplayAlignmentProvider&gt; alignmentForType = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L94">  private Map&lt;String, TableDisplayAlignmentProvider&gt; alignmentForColumn = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L95">  private Map&lt;String, Boolean&gt; columnsFrozen = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L96">  private Map&lt;String, Boolean&gt; columnsVisible = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L97">  private List&lt;String&gt; columnOrder = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L98">  private List&lt;TableDisplayCellHighlighter&gt; cellHighlighters = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L99">  private List&lt;List&lt;String&gt;&gt; tooltips = new ArrayList&lt;&gt;();</span>
+  private Integer dataFontSize;
+  private Integer headerFontSize;
+<span class="nc" id="L102">  private FontColor fontColor = new FontColor();</span>
+  private List&lt;List&lt;?&gt;&gt; filteredValues;
+  private boolean headersVertical;
+  private String hasIndex;
+  private Object doubleClickListener;
+  private String doubleClickTag;
+<span class="nc" id="L108">  private Map&lt;String, Object&gt; contextMenuListeners = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L109">  private Map&lt;String, String&gt; contextMenuTags = new HashMap&lt;&gt;();</span>
+  private TableActionDetails details;
+<span class="nc" id="L111">  private TableDisplayActions displayActions = new TableDisplayActions(this);</span>
+  private String timeZone;
+
+<span class="nc" id="L114">  private static TableDisplayLoadingMode loadingMode = TableDisplayLoadingMode.ALL;</span>
+  private static String timeZoneGlobal;
+<span class="nc" id="L116">  public static int PAGE_SIZE = 1000;</span>
+  private TableDisplayModel model;
+<span class="nc" id="L118">  private String loadMoreRows = &quot;loadMoreServerInit&quot;;</span>
+<span class="nc" id="L119">  private RowsToShow rowsToShow = RowsToShow.SHOW_25;</span>
+  private Object fontColorProviderClosure;
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L124">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L129">    return VIEW_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getModelModuleValue() {
+<span class="nc" id="L134">    return &quot;beakerx_tabledisplay&quot;;</span>
+  }
+
+  @Override
+  public String getViewModuleValue() {
+<span class="nc" id="L139">    return &quot;beakerx_tabledisplay&quot;;</span>
+  }
+
+  public TableDisplay(Map&lt;?, ?&gt; v) {
+<span class="nc" id="L143">    super();</span>
+<span class="nc" id="L144">    this.model = new TableDisplayKeyValueModel(v, new BasicObjectSerializer());</span>
+<span class="nc" id="L145">    openComm();</span>
+<span class="nc" id="L146">    this.init();</span>
+<span class="nc" id="L147">    model.initValues();</span>
+<span class="nc" id="L148">  }</span>
+
+  public TableDisplay(List&lt;List&lt;?&gt;&gt; v, List&lt;String&gt; co, List&lt;String&gt; cl) {
+<span class="nc" id="L151">    super();</span>
+<span class="nc bnc" id="L152" title="All 6 branches missed.">    if (!v.isEmpty() &amp;&amp; v.get(0) != null &amp;&amp; !v.get(0).isEmpty()) {</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">      checkState(v.get(0).size() == cl.size(), THE_LENGTH_OF_TYPES_SHOULD_BE_SAME_AS_NUMBER_OF_COLUMNS);</span>
+    }
+<span class="nc" id="L155">    this.model = new TableDisplayListModel(v, co, cl, new BasicObjectSerializer());</span>
+<span class="nc" id="L156">    openComm();</span>
+<span class="nc" id="L157">    this.init();</span>
+<span class="nc" id="L158">    this.model.initValues();</span>
+<span class="nc" id="L159">  }</span>
+
+  public TableDisplay(Stream&lt;Map&lt;String, Object&gt;&gt; v, BeakerObjectConverter serializer) {
+<span class="nc" id="L162">    super();</span>
+<span class="nc" id="L163">    this.model = new TableDisplayMapModel(v, serializer);</span>
+<span class="nc" id="L164">    openComm();</span>
+<span class="nc" id="L165">    this.init();</span>
+<span class="nc" id="L166">    this.model.initValues();</span>
+<span class="nc" id="L167">  }</span>
+
+  public TableDisplay(Stream&lt;Map&lt;String, Object&gt;&gt; v, BeakerObjectConverter serializer, Message message) {
+<span class="nc" id="L170">    super();</span>
+<span class="nc" id="L171">    this.model = new TableDisplayMapModel(v, serializer);</span>
+<span class="nc" id="L172">    openComm(message);</span>
+<span class="nc" id="L173">    this.init();</span>
+<span class="nc" id="L174">    this.model.initValues();</span>
+<span class="nc" id="L175">  }</span>
+
+  private void init() {
+<span class="nc bnc" id="L178" title="All 2 branches missed.">    if (timeZoneGlobal != null) {</span>
+<span class="nc" id="L179">      setTimeZone(timeZoneGlobal);</span>
+    }
+<span class="nc" id="L181">  }</span>
+
+  public TableDisplay(Stream&lt;Map&lt;String, Object&gt;&gt; v) {
+<span class="nc" id="L184">    this(v, new BasicObjectSerializer());</span>
+<span class="nc" id="L185">  }</span>
+
+  public TableDisplay(Collection&lt;Map&lt;String, Object&gt;&gt; v) {
+<span class="nc" id="L188">    this(v, new BasicObjectSerializer());</span>
+<span class="nc" id="L189">  }</span>
+
+  public TableDisplay(Collection&lt;Map&lt;String, Object&gt;&gt; v, int columnIndex) {
+<span class="nc" id="L192">    this(transformToIndex(v, columnIndex), new BasicObjectSerializer());</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">    if (getColumnNames().size() &gt; 0) {</span>
+<span class="nc" id="L194">      setHasIndex(getColumnNames().get(0));</span>
+    }
+<span class="nc" id="L196">  }</span>
+
+  public TableDisplay(Map&lt;String, Object&gt;[] v) {
+<span class="nc" id="L199">    this(new ArrayList&lt;&gt;(Arrays.asList(v)), new BasicObjectSerializer());</span>
+<span class="nc" id="L200">  }</span>
+
+  public TableDisplay(Map&lt;String, Object&gt;[] v, Message message) {
+<span class="nc" id="L203">    this(new ArrayList&lt;&gt;(Arrays.asList(v)), new BasicObjectSerializer(), message);</span>
+<span class="nc" id="L204">  }</span>
+
+  public TableDisplay(Collection&lt;Map&lt;String, Object&gt;&gt; v, BeakerObjectConverter serializer) {
+<span class="nc" id="L207">    this(v.stream(), serializer);</span>
+<span class="nc" id="L208">  }</span>
+
+  public TableDisplay(Collection&lt;Map&lt;String, Object&gt;&gt; v, BeakerObjectConverter serializer, Message message) {
+<span class="nc" id="L211">    this(v.stream(), serializer, message);</span>
+<span class="nc" id="L212">  }</span>
+
+  public TableDisplay(int rowCount, int columnCount, List&lt;String&gt; columnNames, Element element) {
+<span class="nc" id="L215">    this(TableDisplayConverter.convert(rowCount, columnCount, columnNames, element));</span>
+<span class="nc" id="L216">  }</span>
+
+  @Override
+  protected void addValueChangeMsgCallback() {
+<span class="nc" id="L220">    getComm().addMsgCallbackList(new ValueChangeMsgCallbackHandler(() -&gt; setLoadMoreRows(&quot;loadMoreServerDone&quot;)));</span>
+<span class="nc" id="L221">  }</span>
+
+  @Override
+  public void stateRequestHandler() {
+<span class="nc" id="L225">    super.stateRequestHandler();</span>
+<span class="nc" id="L226">    sendModel();</span>
+<span class="nc" id="L227">  }</span>
+
+  @Override
+  protected void openComm() {
+<span class="nc" id="L231">    super.openComm();</span>
+<span class="nc" id="L232">    getComm().addMsgCallbackList((Handler&lt;Message&gt;) message -&gt; displayActions.handleSetDetails(message));</span>
+<span class="nc" id="L233">    getComm().addMsgCallbackList((Handler&lt;Message&gt;) message -&gt; displayActions.handleOnContextMenu(message));</span>
+<span class="nc" id="L234">    getComm().addMsgCallbackList((Handler&lt;Message&gt;) message -&gt; displayActions.handleDoubleClick(message));</span>
+<span class="nc" id="L235">  }</span>
+
+  public static TableDisplayLoadingMode getLoadingMode() {
+<span class="nc" id="L238">    return loadingMode;</span>
+  }
+
+  public static void setLoadingMode(TableDisplayLoadingMode lm) {
+<span class="nc" id="L242">    loadingMode = lm;</span>
+<span class="nc" id="L243">  }</span>
+
+  public String getLoadMoreRows() {
+<span class="nc" id="L246">    return loadMoreRows;</span>
+  }
+
+  void setLoadMoreRows(String loadMoreRows) {
+<span class="nc" id="L250">    this.loadMoreRows = loadMoreRows;</span>
+<span class="nc" id="L251">    int start = this.model.values.size();</span>
+<span class="nc" id="L252">    List values = this.takeNextPage();</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">    if (this.fontColorProviderClosure != null) {</span>
+<span class="nc" id="L254">      List&lt;List&lt;Color&gt;&gt; fontColors = createFontColors(this.fontColorProviderClosure, start, this.model.values.size());</span>
+<span class="nc" id="L255">      sendModelUpdate(TableDisplayToJson.serializeValuesWithFonts(values, serializeFontColor(fontColors)));</span>
+<span class="nc" id="L256">    } else {</span>
+<span class="nc" id="L257">      sendModelUpdate(TableDisplayToJson.serializeValues(values));</span>
+    }
+<span class="nc" id="L259">  }</span>
+
+  public List&lt;List&lt;?&gt;&gt; takeNextPage() {
+<span class="nc" id="L262">    return this.model.takeNextPage();</span>
+  }
+
+  public List&lt;List&lt;?&gt;&gt; takeAllData() {
+<span class="nc" id="L266">    return this.model.takeAllData();</span>
+  }
+
+
+  public TimeUnit getStringFormatForTimes() {
+<span class="nc" id="L271">    TableDisplayStringFormat tableDisplayStringFormat = this.stringFormatForType.get(ColumnType.Time);</span>
+<span class="nc bnc" id="L272" title="All 2 branches missed.">    if (tableDisplayStringFormat instanceof TimeStringFormat) {</span>
+<span class="nc" id="L273">      return ((TimeStringFormat) tableDisplayStringFormat).getUnit();</span>
+    }
+<span class="nc" id="L275">    return null;</span>
+  }
+
+  public void setStringFormatForTimes(TimeUnit stringFormatForTimes) {
+<span class="nc" id="L279">    setStringFormatForType(ColumnType.Time, TableDisplayStringFormat.getTimeFormat(stringFormatForTimes));</span>
+<span class="nc" id="L280">  }</span>
+
+  public Map&lt;ColumnType, TableDisplayStringFormat&gt; getStringFormatForType() {
+<span class="nc" id="L283">    return stringFormatForType;</span>
+  }
+
+  public void setStringFormatForType(ColumnType type, TableDisplayStringFormat format) {
+<span class="nc" id="L287">    this.stringFormatForType.put(type, format);</span>
+<span class="nc" id="L288">    sendModelUpdate(serializeStringFormatForType(this.stringFormatForType));</span>
+<span class="nc" id="L289">  }</span>
+
+  public Map&lt;String, TableDisplayStringFormat&gt; getStringFormatForColumn() {
+<span class="nc" id="L292">    return stringFormatForColumn;</span>
+  }
+
+  public void setStringFormatForColumn(String column, TableDisplayStringFormat format) {
+<span class="nc" id="L296">    this.stringFormatForColumn.put(column, format);</span>
+<span class="nc" id="L297">    sendModelUpdate(serializeStringFormatForColumn(this.stringFormatForColumn));</span>
+<span class="nc" id="L298">  }</span>
+
+  public void setStringFormatForColumn(String column, Object closure) {
+<span class="nc" id="L301">    int colIndex = this.model.columns.indexOf(column);</span>
+<span class="nc bnc" id="L302" title="All 2 branches missed.">    if (colIndex == -1) {</span>
+<span class="nc" id="L303">      throw new IllegalArgumentException(&quot;Column &quot; + column + &quot; doesn't exist&quot;);</span>
+    }
+<span class="nc" id="L305">    List&lt;String&gt; formattedValues = new ArrayList&lt;&gt;();</span>
+    try {
+<span class="nc bnc" id="L307" title="All 2 branches missed.">      for (int row = 0; row &lt; this.model.values.size(); row++) {</span>
+<span class="nc" id="L308">        Object value = this.model.values.get(row).get(colIndex);</span>
+<span class="nc" id="L309">        Object[] params = new Object[]{value, row, colIndex, this};</span>
+<span class="nc" id="L310">        formattedValues.add((String) runClosure(closure, params));</span>
+      }
+<span class="nc" id="L312">    } catch (Throwable e) {</span>
+<span class="nc" id="L313">      throw new IllegalArgumentException(&quot;Can not create format using closure.&quot;, e);</span>
+<span class="nc" id="L314">    }</span>
+<span class="nc" id="L315">    this.stringFormatForColumn.put(column, new ValueStringFormat(column, formattedValues));</span>
+<span class="nc" id="L316">    sendModelUpdate(serializeStringFormatForColumn(this.stringFormatForColumn));</span>
+<span class="nc" id="L317">  }</span>
+
+  public Map&lt;ColumnType, TableDisplayCellRenderer&gt; getRendererForType() {
+<span class="nc" id="L320">    return rendererForType;</span>
+  }
+
+  public void setRendererForType(ColumnType type, TableDisplayCellRenderer renderer) {
+<span class="nc" id="L324">    this.rendererForType.put(type, renderer);</span>
+<span class="nc" id="L325">    sendModelUpdate(serializeRendererForType(this.rendererForType));</span>
+<span class="nc" id="L326">  }</span>
+
+  public Map&lt;String, TableDisplayCellRenderer&gt; getRendererForColumn() {
+<span class="nc" id="L329">    return rendererForColumn;</span>
+  }
+
+  public void setRendererForColumn(String column, TableDisplayCellRenderer renderer) {
+<span class="nc" id="L333">    this.rendererForColumn.put(column, renderer);</span>
+<span class="nc" id="L334">    sendModelUpdate(serializeRendererForColumn(this.rendererForColumn));</span>
+<span class="nc" id="L335">  }</span>
+
+  public Map&lt;ColumnType, TableDisplayAlignmentProvider&gt; getAlignmentForType() {
+<span class="nc" id="L338">    return alignmentForType;</span>
+  }
+
+  public void setAlignmentProviderForType(ColumnType type, TableDisplayAlignmentProvider alignmentProvider) {
+<span class="nc" id="L342">    this.alignmentForType.put(type, alignmentProvider);</span>
+<span class="nc" id="L343">    sendModelUpdate(serializeAlignmentForType(this.alignmentForType));</span>
+<span class="nc" id="L344">  }</span>
+
+  public Map&lt;String, TableDisplayAlignmentProvider&gt; getAlignmentForColumn() {
+<span class="nc" id="L347">    return alignmentForColumn;</span>
+  }
+
+  public void setAlignmentProviderForColumn(String column, TableDisplayAlignmentProvider alignmentProvider) {
+<span class="nc" id="L351">    this.alignmentForColumn.put(column, alignmentProvider);</span>
+<span class="nc" id="L352">    sendModelUpdate(serializeAlignmentForColumn(this.alignmentForColumn));</span>
+<span class="nc" id="L353">  }</span>
+
+  public Map&lt;String, Boolean&gt; getColumnsFrozen() {
+<span class="nc" id="L356">    return columnsFrozen;</span>
+  }
+
+  public void setColumnFrozen(String column, boolean frozen) {
+<span class="nc" id="L360">    this.columnsFrozen.put(column, frozen);</span>
+<span class="nc" id="L361">    sendModelUpdate(serializeColumnsFrozen(this.columnsFrozen));</span>
+<span class="nc" id="L362">  }</span>
+
+  public Map&lt;String, Boolean&gt; getColumnsVisible() {
+<span class="nc" id="L365">    return columnsVisible;</span>
+  }
+
+  public void setColumnVisible(String column, boolean visible) {
+<span class="nc" id="L369">    this.columnsVisible.put(column, visible);</span>
+<span class="nc" id="L370">    sendModelUpdate(serializeColumnsVisible(this.columnsVisible));</span>
+<span class="nc" id="L371">  }</span>
+
+  public List&lt;String&gt; getColumnOrder() {
+<span class="nc" id="L374">    return columnOrder;</span>
+  }
+
+  public List&lt;TableDisplayCellHighlighter&gt; getCellHighlighters() {
+<span class="nc" id="L378">    return cellHighlighters;</span>
+  }
+
+  public void addCellHighlighter(TableDisplayCellHighlighter cellHighlighter) {
+<span class="nc" id="L382">    this.cellHighlighters.add(cellHighlighter);</span>
+<span class="nc" id="L383">    sendModelUpdate(serializeCellHighlighters(this.cellHighlighters));</span>
+<span class="nc" id="L384">  }</span>
+
+  public void addCellHighlighter(Object closure) {
+    try {
+<span class="nc" id="L388">      int rowSize = this.model.values.get(0).size();</span>
+<span class="nc bnc" id="L389" title="All 2 branches missed.">      for (int colInd = 0; colInd &lt; rowSize; colInd++) {</span>
+<span class="nc" id="L390">        boolean hasHighlightedValues = false;</span>
+<span class="nc" id="L391">        List&lt;Color&gt; columnColors = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L392" title="All 2 branches missed.">        for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc" id="L393">          Object[] params = new Object[]{rowInd, colInd, this};</span>
+<span class="nc" id="L394">          Color color = (Color) runClosure(closure, params);</span>
+<span class="nc bnc" id="L395" title="All 2 branches missed.">          if (color != null) {</span>
+<span class="nc" id="L396">            hasHighlightedValues = true;</span>
+          }
+<span class="nc" id="L398">          columnColors.add(color);</span>
+        }
+<span class="nc bnc" id="L400" title="All 2 branches missed.">        if (hasHighlightedValues) {</span>
+<span class="nc" id="L401">          addCellHighlighter(new ValueHighlighter(this.model.columns.get(colInd), columnColors));</span>
+        }
+      }
+<span class="nc" id="L404">    } catch (Throwable e) {</span>
+<span class="nc" id="L405">      throw new IllegalArgumentException(&quot;Can not set cell highlighter using closure.&quot;, e);</span>
+<span class="nc" id="L406">    }</span>
+<span class="nc" id="L407">  }</span>
+
+  public void addCellHighlighter(CellHighlighter cellHighlighter) {
+    try {
+<span class="nc" id="L411">      int rowSize = this.model.values.get(0).size();</span>
+<span class="nc bnc" id="L412" title="All 2 branches missed.">      for (int colInd = 0; colInd &lt; rowSize; colInd++) {</span>
+<span class="nc" id="L413">        boolean hasHighlightedValues = false;</span>
+<span class="nc" id="L414">        List&lt;Color&gt; columnColors = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L415" title="All 2 branches missed.">        for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc" id="L416">          Color color = cellHighlighter.apply(rowInd, colInd, this);</span>
+<span class="nc bnc" id="L417" title="All 2 branches missed.">          if (color != null) {</span>
+<span class="nc" id="L418">            hasHighlightedValues = true;</span>
+          }
+<span class="nc" id="L420">          columnColors.add(color);</span>
+        }
+<span class="nc bnc" id="L422" title="All 2 branches missed.">        if (hasHighlightedValues) {</span>
+<span class="nc" id="L423">          addCellHighlighter(new ValueHighlighter(this.model.columns.get(colInd), columnColors));</span>
+        }
+      }
+<span class="nc" id="L426">    } catch (Throwable e) {</span>
+<span class="nc" id="L427">      throw new IllegalArgumentException(&quot;Can not set cell highlighter using closure.&quot;, e);</span>
+<span class="nc" id="L428">    }</span>
+<span class="nc" id="L429">  }</span>
+
+  public void removeAllCellHighlighters() {
+<span class="nc" id="L432">    this.cellHighlighters.clear();</span>
+<span class="nc" id="L433">    sendModelUpdate(serializeCellHighlighters(this.cellHighlighters));</span>
+<span class="nc" id="L434">  }</span>
+
+  public void setColumnOrder(List&lt;String&gt; columnOrder) {
+<span class="nc" id="L437">    this.columnOrder = columnOrder;</span>
+<span class="nc" id="L438">    sendModelUpdate(serializeColumnOrder(this.columnOrder));</span>
+<span class="nc" id="L439">  }</span>
+
+  public void setToolTip(Object closure) {
+    try {
+<span class="nc bnc" id="L443" title="All 2 branches missed.">      for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc" id="L444">        List&lt;?&gt; row = this.model.values.get(rowInd);</span>
+<span class="nc" id="L445">        List&lt;String&gt; rowToolTips = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L446" title="All 2 branches missed.">        for (int colInd = 0; colInd &lt; row.size(); colInd++) {</span>
+<span class="nc" id="L447">          Object[] params = new Object[]{rowInd, colInd, this};</span>
+<span class="nc" id="L448">          rowToolTips.add((String) runClosure(closure, params));</span>
+        }
+<span class="nc" id="L450">        tooltips.add(rowToolTips);</span>
+      }
+<span class="nc" id="L452">    } catch (Throwable e) {</span>
+<span class="nc" id="L453">      throw new IllegalArgumentException(&quot;Can not set tooltip using closure.&quot;, e);</span>
+<span class="nc" id="L454">    }</span>
+<span class="nc" id="L455">    sendModelUpdate(serializeTooltips(this.tooltips));</span>
+<span class="nc" id="L456">  }</span>
+
+  public void setTooltip(TooltipAction tooltip) {
+    try {
+<span class="nc bnc" id="L460" title="All 2 branches missed.">      for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc" id="L461">        List&lt;?&gt; row = this.model.values.get(rowInd);</span>
+<span class="nc" id="L462">        List&lt;String&gt; rowToolTips = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L463" title="All 2 branches missed.">        for (int colInd = 0; colInd &lt; row.size(); colInd++) {</span>
+<span class="nc" id="L464">          rowToolTips.add(tooltip.apply(rowInd, colInd, this));</span>
+        }
+<span class="nc" id="L466">        tooltips.add(rowToolTips);</span>
+      }
+<span class="nc" id="L468">    } catch (Throwable e) {</span>
+<span class="nc" id="L469">      throw new IllegalArgumentException(&quot;Can not set tooltip using closure.&quot;, e);</span>
+<span class="nc" id="L470">    }</span>
+<span class="nc" id="L471">    sendModelUpdate(serializeTooltips(this.tooltips));</span>
+<span class="nc" id="L472">  }</span>
+
+  public List&lt;List&lt;String&gt;&gt; getTooltips() {
+<span class="nc" id="L475">    return tooltips;</span>
+  }
+
+  public Integer getDataFontSize() {
+<span class="nc" id="L479">    return dataFontSize;</span>
+  }
+
+  public void setDataFontSize(Integer dataFontSize) {
+<span class="nc" id="L483">    this.dataFontSize = dataFontSize;</span>
+<span class="nc" id="L484">    sendModelUpdate(serializeDataFontSize(this.dataFontSize));</span>
+<span class="nc" id="L485">  }</span>
+
+  public Integer getHeaderFontSize() {
+<span class="nc" id="L488">    return headerFontSize;</span>
+  }
+
+  public void setHeaderFontSize(Integer headerFontSize) {
+<span class="nc" id="L492">    this.headerFontSize = headerFontSize;</span>
+<span class="nc" id="L493">    sendModelUpdate(serializeHeaderFontSize(this.headerFontSize));</span>
+<span class="nc" id="L494">  }</span>
+
+  public FontColor getFontColor() {
+<span class="nc" id="L497">    return fontColor;</span>
+  }
+
+  public void setFontColorProvider(Object closure) {
+<span class="nc" id="L501">    this.fontColorProviderClosure = closure;</span>
+<span class="nc" id="L502">    setFontColorProvider(this.fontColorProviderClosure, 0, this.model.values.size());</span>
+<span class="nc" id="L503">  }</span>
+
+  private void setFontColorProvider(Object closure, int start, int end) {
+<span class="nc" id="L506">    List&lt;List&lt;Color&gt;&gt; fontColors = createFontColors(closure, start, end);</span>
+<span class="nc" id="L507">    sendModelUpdate(serializeFontColor(fontColors));</span>
+<span class="nc" id="L508">  }</span>
+
+  private List&lt;List&lt;Color&gt;&gt; createFontColors(Object closure, int start, int end) {
+<span class="nc bnc" id="L511" title="All 2 branches missed.">    if (start == 0) {</span>
+<span class="nc" id="L512">      this.fontColor.clear();</span>
+    }
+    try {
+<span class="nc bnc" id="L515" title="All 2 branches missed.">      for (int rowInd = start; rowInd &lt; end; rowInd++) {</span>
+<span class="nc" id="L516">        List&lt;?&gt; row = this.model.values.get(rowInd);</span>
+<span class="nc" id="L517">        List&lt;Color&gt; rowFontColors = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L518" title="All 2 branches missed.">        for (int colInd = 0; colInd &lt; row.size(); colInd++) {</span>
+<span class="nc" id="L519">          Object[] params = new Object[]{rowInd, colInd, this};</span>
+<span class="nc" id="L520">          rowFontColors.add((Color) runClosure(closure, params));</span>
+        }
+<span class="nc" id="L522">        this.fontColor.add(rowFontColors);</span>
+      }
+<span class="nc" id="L524">    } catch (Throwable e) {</span>
+<span class="nc" id="L525">      throw new IllegalArgumentException(&quot;Can not set font color using closure.&quot;, e);</span>
+<span class="nc" id="L526">    }</span>
+<span class="nc" id="L527">    return this.fontColor.get(start, end);</span>
+  }
+
+  public void setFontColorProvider(FontColorProvider fontColorProvider) {
+    try {
+<span class="nc bnc" id="L532" title="All 2 branches missed.">      for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc" id="L533">        List&lt;?&gt; row = this.model.values.get(rowInd);</span>
+<span class="nc" id="L534">        List&lt;Color&gt; rowFontColors = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L535" title="All 2 branches missed.">        for (int colInd = 0; colInd &lt; row.size(); colInd++) {</span>
+<span class="nc" id="L536">          rowFontColors.add(fontColorProvider.apply(rowInd, colInd, this));</span>
+        }
+<span class="nc" id="L538">        this.fontColor.add(rowFontColors);</span>
+      }
+<span class="nc" id="L540">    } catch (Throwable e) {</span>
+<span class="nc" id="L541">      throw new IllegalArgumentException(&quot;Can not set font color using closure.&quot;, e);</span>
+<span class="nc" id="L542">    }</span>
+<span class="nc" id="L543">    sendModelUpdate(serializeFontColor(this.fontColor.get()));</span>
+<span class="nc" id="L544">  }</span>
+
+  public void setRowFilter(Object closure) {
+<span class="nc" id="L547">    List&lt;List&lt;?&gt;&gt; filteredValues = new ArrayList&lt;&gt;();</span>
+    try {
+<span class="nc bnc" id="L549" title="All 2 branches missed.">      for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc" id="L550">        Object[] params = new Object[]{rowInd, this.model.values};</span>
+<span class="nc bnc" id="L551" title="All 2 branches missed.">        if ((boolean) runClosure(closure, params)) {</span>
+<span class="nc" id="L552">          filteredValues.add(this.model.values.get(rowInd));</span>
+        }
+      }
+<span class="nc" id="L555">    } catch (Throwable e) {</span>
+<span class="nc" id="L556">      throw new IllegalArgumentException(&quot;Can not set row filter using closure.&quot;, e);</span>
+<span class="nc" id="L557">    }</span>
+<span class="nc" id="L558">    this.filteredValues = filteredValues;</span>
+<span class="nc" id="L559">    sendModelUpdate(serializeFilteredValues(this.filteredValues));</span>
+<span class="nc" id="L560">  }</span>
+
+  public void setRowFilter(RowFilter rowFilter) {
+<span class="nc" id="L563">    List&lt;List&lt;?&gt;&gt; filteredValues = new ArrayList&lt;&gt;();</span>
+    try {
+<span class="nc bnc" id="L565" title="All 2 branches missed.">      for (int rowInd = 0; rowInd &lt; this.model.values.size(); rowInd++) {</span>
+<span class="nc bnc" id="L566" title="All 2 branches missed.">        if (rowFilter.apply(rowInd, this.model.values)) {</span>
+<span class="nc" id="L567">          filteredValues.add(this.model.values.get(rowInd));</span>
+        }
+      }
+<span class="nc" id="L570">    } catch (Throwable e) {</span>
+<span class="nc" id="L571">      throw new IllegalArgumentException(&quot;Can not set row filter using closure.&quot;, e);</span>
+<span class="nc" id="L572">    }</span>
+<span class="nc" id="L573">    this.filteredValues = filteredValues;</span>
+<span class="nc" id="L574">    sendModelUpdate(serializeFilteredValues(this.filteredValues));</span>
+<span class="nc" id="L575">  }</span>
+
+  public void setHeadersVertical(boolean headersVertical) {
+<span class="nc" id="L578">    this.headersVertical = headersVertical;</span>
+<span class="nc" id="L579">    sendModelUpdate(serializeHeadersVertical(this.headersVertical));</span>
+<span class="nc" id="L580">  }</span>
+
+  public Boolean getHeadersVertical() {
+<span class="nc" id="L583">    return headersVertical;</span>
+  }
+
+  public void setHasIndex(String hasIndex) {
+<span class="nc" id="L587">    this.hasIndex = hasIndex;</span>
+<span class="nc" id="L588">    sendModelUpdate(serializeHasIndex(this.hasIndex));</span>
+<span class="nc" id="L589">  }</span>
+
+  public String getHasIndex() {
+<span class="nc" id="L592">    return hasIndex;</span>
+  }
+
+  public void setTimeZone(String timeZone) {
+<span class="nc" id="L596">    this.timeZone = timeZone;</span>
+<span class="nc" id="L597">    sendModelUpdate(serializeTimeZone(this.timeZone));</span>
+<span class="nc" id="L598">  }</span>
+
+  public String getTimeZone() {
+<span class="nc" id="L601">    return timeZone;</span>
+  }
+
+  public static void setTimeZoneGlobally(String tz) {
+<span class="nc" id="L605">    timeZoneGlobal = tz;</span>
+<span class="nc" id="L606">  }</span>
+
+  public String getTimeZoneGlobally() {
+<span class="nc" id="L609">    return timeZoneGlobal;</span>
+  }
+
+  public List&lt;List&lt;?&gt;&gt; getFilteredValues() {
+<span class="nc" id="L613">    return filteredValues;</span>
+  }
+
+  public static List&lt;Map&lt;String, Object&gt;&gt; getValuesAsRows(List&lt;List&lt;?&gt;&gt; values, List&lt;String&gt; columns) {
+<span class="nc" id="L617">    List&lt;Map&lt;String, Object&gt;&gt; rows = new ArrayList&lt;Map&lt;String, Object&gt;&gt;();</span>
+<span class="nc bnc" id="L618" title="All 4 branches missed.">    if (columns != null &amp;&amp; values != null) {</span>
+
+<span class="nc bnc" id="L620" title="All 2 branches missed.">      for (List&lt;?&gt; value : values) {</span>
+<span class="nc" id="L621">        Map&lt;String, Object&gt; m = new LinkedMap();</span>
+<span class="nc bnc" id="L622" title="All 2 branches missed.">        for (int c = 0; c &lt; columns.size(); c++) {</span>
+<span class="nc bnc" id="L623" title="All 2 branches missed.">          if (value.size() &gt; c)</span>
+<span class="nc" id="L624">            m.put(columns.get(c), value.get(c));</span>
+        }
+<span class="nc" id="L626">        rows.add(m);</span>
+<span class="nc" id="L627">      }</span>
+    } else {
+<span class="nc" id="L629">      throw new IllegalArgumentException(&quot;Method 'getValuesAsRows' doesn't supported for this table&quot;);</span>
+    }
+<span class="nc" id="L631">    return rows;</span>
+  }
+
+  public static List&lt;List&lt;?&gt;&gt; getValuesAsMatrix(List&lt;List&lt;?&gt;&gt; values) {
+<span class="nc" id="L635">    return values;</span>
+  }
+
+  public static Map&lt;String, Object&gt; getValuesAsDictionary(List&lt;List&lt;?&gt;&gt; values) {
+<span class="nc" id="L639">    Map&lt;String, Object&gt; m = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L640" title="All 2 branches missed.">    for (List&lt;?&gt; l : values) {</span>
+<span class="nc" id="L641">      m.put(l.get(0).toString(), l.get(1));</span>
+<span class="nc" id="L642">    }</span>
+<span class="nc" id="L643">    return m;</span>
+  }
+
+  public List&lt;Map&lt;String, Object&gt;&gt; getValuesAsRows() {
+<span class="nc" id="L647">    return getValuesAsRows(this.model.values, this.model.columns);</span>
+  }
+
+  public List&lt;List&lt;?&gt;&gt; getValuesAsMatrix() {
+<span class="nc" id="L651">    return getValuesAsMatrix(this.model.values);</span>
+  }
+
+  public Map&lt;String, Object&gt; getValuesAsDictionary() {
+<span class="nc" id="L655">    return getValuesAsDictionary(this.model.values);</span>
+  }
+
+
+  public List&lt;List&lt;?&gt;&gt; getValues() {
+<span class="nc" id="L660">    return this.model.values;</span>
+  }
+
+  public List&lt;String&gt; getColumnNames() {
+<span class="nc" id="L664">    return this.model.columns;</span>
+  }
+
+  public List&lt;String&gt; getTypes() {
+<span class="nc" id="L668">    return this.model.classes;</span>
+  }
+
+  public String getSubtype() {
+<span class="nc" id="L672">    return this.model.subtype;</span>
+  }
+
+  public void setDoubleClickAction(String tagName) {
+<span class="nc" id="L676">    this.doubleClickListener = null;</span>
+<span class="nc" id="L677">    this.doubleClickTag = tagName;</span>
+<span class="nc" id="L678">    sendModelUpdate(serializeDoubleClickAction(this.doubleClickTag, hasDoubleClickAction()));</span>
+<span class="nc" id="L679">  }</span>
+
+  public void setDoubleClickAction(Object listener) {
+<span class="nc" id="L682">    this.doubleClickListener = listener;</span>
+<span class="nc" id="L683">    this.doubleClickTag = null;</span>
+<span class="nc" id="L684">    sendModelUpdate(serializeDoubleClickAction(this.doubleClickTag, hasDoubleClickAction()));</span>
+<span class="nc" id="L685">  }</span>
+
+  public void fireDoubleClick(List&lt;Object&gt; params, Message message) {
+<span class="nc bnc" id="L688" title="All 2 branches missed.">    if (this.doubleClickListener != null) {</span>
+<span class="nc" id="L689">      params.add(this);</span>
+<span class="nc" id="L690">      runCompiledCode(message, this::doubleClickHandler, params);</span>
+<span class="nc" id="L691">      sendModel();</span>
+    }
+<span class="nc" id="L693">  }</span>
+
+  public void fireContextMenuClick(String name, List&lt;Object&gt; params, Message message) {
+<span class="nc" id="L696">    Object contextMenuListener = this.contextMenuListeners.get(name);</span>
+<span class="nc bnc" id="L697" title="All 2 branches missed.">    if (contextMenuListener != null) {</span>
+<span class="nc" id="L698">      params.add(this);</span>
+<span class="nc" id="L699">      runCompiledCode(message, this::contextMenuClickHandlerCommon, contextMenuListener, params);</span>
+<span class="nc" id="L700">      sendModel();</span>
+    }
+<span class="nc" id="L702">  }</span>
+
+  private Object contextMenuClickHandlerCommon(Object... params) throws Exception {
+<span class="nc" id="L705">    Object actionObject = params[0];</span>
+<span class="nc" id="L706">    ArrayList&lt;Object&gt; other = (ArrayList&lt;Object&gt;) params[1];</span>
+<span class="nc bnc" id="L707" title="All 2 branches missed.">    if (actionObject instanceof ContextMenuAction) {</span>
+<span class="nc" id="L708">      ContextMenuAction action = (ContextMenuAction) actionObject;</span>
+<span class="nc" id="L709">      action.apply((Integer) other.get(0), (Integer) other.get(1), this);</span>
+<span class="nc" id="L710">    } else {</span>
+<span class="nc" id="L711">      Object ret = runClosure(params[0], other.toArray());</span>
+    }
+<span class="nc" id="L713">    return MIMEContainer.HIDDEN;</span>
+  }
+
+
+  public String getDoubleClickTag() {
+<span class="nc" id="L718">    return doubleClickTag;</span>
+  }
+
+  private Object doubleClickHandler(Object... params) throws Exception {
+<span class="nc" id="L722">    Object[] values = ((List&lt;List&lt;?&gt;&gt;) params[0]).toArray();</span>
+<span class="nc" id="L723">    Object ret = runClosure(this.doubleClickListener, values);</span>
+<span class="nc" id="L724">    return MIMEContainer.HIDDEN;</span>
+  }
+
+  public boolean hasDoubleClickAction() {
+<span class="nc bnc" id="L728" title="All 2 branches missed.">    return this.doubleClickListener != null;</span>
+  }
+
+  public void addContextMenuItem(String name, Object closure) {
+<span class="nc" id="L732">    this.contextMenuListeners.put(name, closure);</span>
+<span class="nc" id="L733">  }</span>
+
+  public void addContextMenuItem(String name, String tagName) {
+<span class="nc" id="L736">    this.contextMenuTags.put(name, tagName);</span>
+<span class="nc" id="L737">  }</span>
+
+  public Set&lt;String&gt; getContextMenuItems() {
+<span class="nc" id="L740">    return this.contextMenuListeners.keySet();</span>
+  }
+
+  public Map&lt;String, String&gt; getContextMenuTags() {
+<span class="nc" id="L744">    return contextMenuTags;</span>
+  }
+
+  public void setDetails(TableActionDetails details) {
+<span class="nc" id="L748">    this.details = details;</span>
+<span class="nc" id="L749">  }</span>
+
+  public TableActionDetails getDetails() {
+<span class="nc" id="L752">    return details;</span>
+  }
+
+  protected Object runClosure(Object closure, Object... params) throws Exception {
+<span class="nc" id="L756">    return RunWidgetClosure.runClosure(closure, params);</span>
+  }
+
+  @Override
+  protected Map serializeToJsonObject() {
+<span class="nc" id="L761">    return TableDisplayToJson.toJson(this);</span>
+  }
+
+  @Override
+  protected Map serializeToJsonObject(Object item) {
+<span class="nc" id="L766">    return TableDisplayToJson.toJson(item);</span>
+  }
+
+  public String getRowLimitMsg() {
+<span class="nc" id="L770">    return String.format(rowLimitMsg, ROWS_LIMIT, this.model.values.size(), ROW_LIMIT_TO_INDEX);</span>
+  }
+
+  public interface Element {
+    String get(int columnIndex, int rowIndex);
+  }
+
+  @SuppressWarnings(&quot;unchecked&quot;)
+  public void updateCell(int row, String columnName, Object value) {
+<span class="nc" id="L779">    int index = getColumnIndex(columnName);</span>
+<span class="nc" id="L780">    List&lt;Object&gt; rowList = (List&lt;Object&gt;) this.model.values.get(row);</span>
+<span class="nc" id="L781">    rowList.set(index, value);</span>
+<span class="nc" id="L782">  }</span>
+
+  private int getColumnIndex(String columnName) {
+<span class="nc" id="L785">    int index = this.model.columns.indexOf(columnName);</span>
+<span class="nc bnc" id="L786" title="All 2 branches missed.">    if (index &lt; 0) {</span>
+<span class="nc" id="L787">      throw new RuntimeException(&quot;There is no given column name: &quot; + columnName);</span>
+    }
+<span class="nc" id="L789">    return index;</span>
+  }
+
+  public void setRowLimitMsg(String rowLimitMsg) {
+<span class="nc" id="L793">    this.rowLimitMsg = rowLimitMsg;</span>
+<span class="nc" id="L794">  }</span>
+
+  public void setRowsToShow(RowsToShow rows) {
+<span class="nc" id="L797">    this.rowsToShow = rows;</span>
+<span class="nc" id="L798">    sendModelUpdate(serializeRowsToShow(this.rowsToShow));</span>
+<span class="nc" id="L799">  }</span>
+
+  public RowsToShow getRowsToShow() {
+<span class="nc" id="L802">    return rowsToShow;</span>
+  }
+
+  @Override
+  protected List&lt;ChangeItem&gt; doSendModel() {
+<span class="nc" id="L807">    List&lt;ChangeItem&gt; changeItems = super.doSendModel();</span>
+<span class="nc" id="L808">    changeItems.add(new ChangeItem(LOAD_MORE_ROWS, this.getLoadMoreRows()));</span>
+<span class="nc" id="L809">    return changeItems;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

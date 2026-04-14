@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.twosigma.beakerx.util.DateUtilTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-04-14T04:27:32" hostname="devin-box" time="0.061">
+  <properties/>
+  <testcase name="dateToLong_withString_throwsIllegalArgumentException" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.01"/>
+  <testcase name="dateToLong_withLocalDate_returnsStartOfDayUTCMillis" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.003"/>
+  <testcase name="dateToLong_withInstantEpochZero_returnsZero" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.0"/>
+  <testcase name="dateToLong_withDateEpochZero_returnsZero" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.001"/>
+  <testcase name="dateToLong_withInteger_throwsIllegalArgumentException" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.0"/>
+  <testcase name="dateToLong_withCalendar_returnsTimeInMillis" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.038"/>
+  <testcase name="dateToLong_withLocalDateTime_returnsUTCMillis" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.0"/>
+  <testcase name="dateToLong_withInstant_returnsEpochMillis" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.0"/>
+  <testcase name="dateToLong_withDate_returnsTimeInMillis" classname="com.twosigma.beakerx.util.DateUtilTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

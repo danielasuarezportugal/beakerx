@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BaseHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.comm</a> &gt; <span class="el_source">BaseHandler.java</span></div><h1>BaseHandler.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.comm;
+
+import static com.twosigma.beakerx.kernel.comm.Comm.COMM_ID;
+import static com.twosigma.beakerx.kernel.comm.Comm.DATA;
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.COMM_MSG;
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.handler.KernelHandler;
+import com.twosigma.beakerx.message.Header;
+import com.twosigma.beakerx.message.Message;
+
+public abstract class BaseHandler&lt;T&gt; extends KernelHandler&lt;Message&gt; {
+
+<span class="nc" id="L36">  private static final Logger logger = LoggerFactory.getLogger(BaseHandler.class);</span>
+
+  public BaseHandler(KernelFunctionality kernel) {
+<span class="nc" id="L39">    super(kernel);</span>
+<span class="nc" id="L40">  }</span>
+
+  protected Map&lt;String, T&gt; getData(Message message) {
+<span class="nc" id="L43">    Map&lt;String, T&gt; ret = null;</span>
+<span class="nc bnc" id="L44" title="All 2 branches missed.">    if (message != null) {</span>
+<span class="nc" id="L45">      Map&lt;String, Serializable&gt; commMap = message.getContent();</span>
+<span class="nc" id="L46">      ret = (HashMap&lt;String, T&gt;) commMap.get(DATA);</span>
+<span class="nc" id="L47">    } else {</span>
+<span class="nc" id="L48">      logger.info(&quot;Comm message contend is null&quot;);</span>
+    }
+<span class="nc" id="L50">    return ret;</span>
+  }
+
+  protected T getValueFromData(Message message, String key) {
+<span class="nc" id="L54">    T ret = null;</span>
+<span class="nc" id="L55">    Map&lt;String, T&gt; data = getData(message);</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">    Object okObject = data != null ? data.get(key) : null;</span>
+<span class="nc bnc" id="L57" title="All 4 branches missed.">    if (okObject != null &amp;&amp; okObject.getClass().isAssignableFrom(okObject.getClass())) {</span>
+<span class="nc" id="L58">      ret = (T) okObject;</span>
+    }
+<span class="nc" id="L60">    return ret;</span>
+  }
+
+  protected Message createReplyMessage(Message message, Serializable responceData) {
+<span class="nc" id="L64">    Message ret = null;</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">    if (message != null) {</span>
+<span class="nc" id="L66">      ret = new Message(new Header(COMM_MSG, message.getHeader().getSession()));</span>
+<span class="nc" id="L67">      Map&lt;String, Serializable&gt; commMap = message.getContent();</span>
+<span class="nc" id="L68">      HashMap&lt;String, Serializable&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L69">      map.put(COMM_ID, getString(commMap, COMM_ID));</span>
+<span class="nc" id="L70">      map.put(DATA, responceData);</span>
+<span class="nc" id="L71">      ret.setContent(map);</span>
+    }
+<span class="nc" id="L73">    return ret;</span>
+  }
+
+  public static String getString(Map&lt;String, Serializable&gt; map, String name) {
+<span class="nc" id="L77">    String ret = null;</span>
+<span class="nc bnc" id="L78" title="All 6 branches missed.">    if (map != null &amp;&amp; name != null &amp;&amp; map.containsKey(name)) {</span>
+<span class="nc" id="L79">      ret = (String) map.get(name);</span>
+    }
+<span class="nc" id="L81">    return ret;</span>
+  }
+
+  public abstract String getHandlerCommand();
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

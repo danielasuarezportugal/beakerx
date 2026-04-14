@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OutputContainer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.jvm.object</a> &gt; <span class="el_source">OutputContainer.java</span></div><h1>OutputContainer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.jvm.object;
+
+import com.twosigma.beakerx.widget.DisplayableWidget;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class OutputContainer implements DisplayableWidget {
+<span class="nc" id="L26">  public final static Logger LOGGER = LoggerFactory.getLogger(OutputContainer.class.getName());</span>
+
+  private final List&lt;Object&gt; items;
+<span class="nc" id="L29">  private final List&lt;String&gt; labels = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L30">  private OutputContainerLayoutManager layoutManager = new SimpleLayoutManager();</span>
+
+  public OutputContainer() {
+<span class="nc" id="L33">    this(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L34">  }</span>
+
+  public OutputContainer(List&lt;Object&gt; items) {
+<span class="nc" id="L37">    this(items, null);</span>
+<span class="nc" id="L38">  }</span>
+
+<span class="nc" id="L40">  public OutputContainer(List&lt;Object&gt; items, List&lt;String&gt; labels) {</span>
+<span class="nc bnc" id="L41" title="All 6 branches missed.">    if (items == null || (labels != null &amp;&amp; labels.size() != items.size()))</span>
+<span class="nc" id="L42">      throw new RuntimeException();</span>
+<span class="nc" id="L43">    this.items = items;</span>
+<span class="nc" id="L44">    this.labels.clear();</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">    if (labels != null) {</span>
+<span class="nc" id="L46">      this.labels.addAll(labels);</span>
+    } else {
+<span class="nc bnc" id="L48" title="All 2 branches missed.">      for (int i = 0; i &lt; items.size(); i++) {</span>
+<span class="nc" id="L49">        this.labels.add(&quot;&quot;);</span>
+      }
+    }
+<span class="nc" id="L52">  }</span>
+
+
+  public void addItem(Object item) {
+<span class="nc" id="L56">    addItem(item, items.size(), null);</span>
+<span class="nc" id="L57">  }</span>
+
+  public void addItem(Object item, int index) {
+<span class="nc" id="L60">    addItem(item, index, null);</span>
+<span class="nc" id="L61">  }</span>
+
+  public void addItem(Object item, int index, String label) {
+<span class="nc" id="L64">    items.add(index, item);</span>
+<span class="nc" id="L65">    labels.add(index, label);</span>
+<span class="nc" id="L66">  }</span>
+
+  public void addItem(Object item, String label) {
+<span class="nc" id="L69">    addItem(item, items.size(), label);</span>
+<span class="nc" id="L70">  }</span>
+
+  public void removeItem(int index) {
+<span class="nc" id="L73">    items.remove(index);</span>
+<span class="nc" id="L74">    labels.remove(index);</span>
+<span class="nc" id="L75">  }</span>
+
+  public OutputContainer leftShift(Object item) {
+<span class="nc" id="L78">    addItem(item);</span>
+<span class="nc" id="L79">    return this;</span>
+  }
+
+  public void removeItem(Object itemToRemove) {
+<span class="nc" id="L83">    removeItem(items.indexOf(itemToRemove));</span>
+<span class="nc" id="L84">  }</span>
+
+  public List&lt;Object&gt; getItems() {
+<span class="nc" id="L87">    return items;</span>
+  }
+
+  public List&lt;String&gt; getLabels() {
+<span class="nc" id="L91">    return labels;</span>
+  }
+
+  public void visit(CellVisitor visitor) {
+<span class="nc bnc" id="L95" title="All 2 branches missed.">    for (Object item : items) {</span>
+<span class="nc" id="L96">      visitor.visit(item);</span>
+<span class="nc" id="L97">    }</span>
+<span class="nc" id="L98">  }</span>
+
+  public OutputContainerLayoutManager getLayoutManager() {
+<span class="nc" id="L101">    return layoutManager;</span>
+  }
+
+  public void setLayoutManager(OutputContainerLayoutManager layoutManager) {
+<span class="nc bnc" id="L105" title="All 2 branches missed.">    if (layoutManager != null)</span>
+<span class="nc" id="L106">      this.layoutManager = layoutManager;</span>
+<span class="nc" id="L107">  }</span>
+
+
+  public static interface CellVisitor {
+    void visit(Object item);
+  }
+
+  @Override
+  public void display() {
+<span class="nc" id="L116">    getLayoutManager().display(this);</span>
+<span class="nc" id="L117">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

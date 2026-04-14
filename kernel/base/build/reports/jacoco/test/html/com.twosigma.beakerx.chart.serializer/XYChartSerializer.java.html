@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>XYChartSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.serializer</a> &gt; <span class="el_source">XYChartSerializer.java</span></div><h1>XYChartSerializer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.chart.serializer;
+
+import com.twosigma.beakerx.chart.xychart.XYChart;
+import java.io.IOException;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+/**
+ * XYChartSerializer
+ *
+ */
+<span class="nc" id="L28">public class XYChartSerializer extends AbstractChartSerializer&lt;XYChart&gt; {</span>
+
+  public static final String GRAPHICS_LIST = &quot;graphics_list&quot;;
+  public static final String LOD_THRESHOLD = &quot;lodThreshold&quot;;
+  public static final String X_AUTO_RANGE = &quot;x_auto_range&quot;;
+  public static final String X_LOWER_BOUND = &quot;x_lower_bound&quot;;
+  public static final String X_UPPER_BOUND = &quot;x_upper_bound&quot;;
+  public static final String LOG_X = &quot;log_x&quot;;
+  public static final String X_LOG_BASE = &quot;x_log_base&quot;;
+  public static final String X_TICK_LABELS_VISIBLE = &quot;x_tickLabels_visible&quot;;
+  public static final String Y_TICK_LABELS_VISIBLE = &quot;y_tickLabels_visible&quot;;
+  public static final String TEXTS = &quot;texts&quot;;
+  public static final String CONSTANT_BANDS = &quot;constant_bands&quot;;
+  public static final String CONSTANT_LINES = &quot;constant_lines&quot;;
+  public static final String RASTERS = &quot;rasters&quot;;
+
+  @Override
+  public void serialize(XYChart xychart, JsonGenerator jgen, SerializerProvider sp)
+    throws IOException, JsonProcessingException {
+
+<span class="nc" id="L48">    jgen.writeStartObject();</span>
+
+<span class="nc" id="L50">    serialize(xychart, jgen);</span>
+
+<span class="nc" id="L52">    jgen.writeObjectField(GRAPHICS_LIST, xychart.getGraphics());</span>
+<span class="nc" id="L53">    jgen.writeObjectField(CONSTANT_LINES, xychart.getConstantLines());</span>
+<span class="nc" id="L54">    jgen.writeObjectField(CONSTANT_BANDS, xychart.getConstantBands());</span>
+<span class="nc" id="L55">    jgen.writeObjectField(RASTERS, xychart.getRasters());</span>
+<span class="nc" id="L56">    jgen.writeObjectField(TEXTS, xychart.getTexts());</span>
+<span class="nc" id="L57">    jgen.writeObjectField(X_AUTO_RANGE, xychart.getXAutoRange());</span>
+<span class="nc" id="L58">    jgen.writeObjectField(X_LOWER_BOUND, xychart.getXLowerBound());</span>
+<span class="nc" id="L59">    jgen.writeObjectField(X_UPPER_BOUND, xychart.getXUpperBound());</span>
+<span class="nc" id="L60">    jgen.writeObjectField(LOG_X, xychart.getLogX());</span>
+<span class="nc" id="L61">    jgen.writeObjectField(X_LOG_BASE, xychart.getXLogBase());</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">    if (xychart.getLodThreshold() != null) {</span>
+<span class="nc" id="L63">      jgen.writeObjectField(LOD_THRESHOLD, xychart.getLodThreshold());</span>
+    }
+<span class="nc" id="L65">    jgen.writeObjectField(X_TICK_LABELS_VISIBLE, xychart.isxTickLabelsVisible());</span>
+<span class="nc" id="L66">    jgen.writeObjectField(Y_TICK_LABELS_VISIBLE, xychart.isyTickLabelsVisible());</span>
+<span class="nc" id="L67">    jgen.writeEndObject();</span>
+<span class="nc" id="L68">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

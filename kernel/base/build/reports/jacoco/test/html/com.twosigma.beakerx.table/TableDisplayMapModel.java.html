@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TableDisplayMapModel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.table</a> &gt; <span class="el_source">TableDisplayMapModel.java</span></div><h1>TableDisplayMapModel.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.table;
+
+import com.twosigma.beakerx.jvm.serialization.BeakerObjectConverter;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.ListIterator;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static com.twosigma.beakerx.table.TableDisplay.LIST_OF_MAPS_SUBTYPE;
+import static com.twosigma.beakerx.table.TableDisplay.PAGE_SIZE;
+
+public class TableDisplayMapModel extends TableDisplayModel {
+
+  private Stream&lt;Map&lt;String, Object&gt;&gt; v;
+  private Iterator&lt;Map&lt;String, Object&gt;&gt; valuesIterator;
+  private BeakerObjectConverter serializer;
+<span class="nc" id="L36">  private List&lt;Map&lt;String, Object&gt;&gt; initValues = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L38">  public TableDisplayMapModel(Stream&lt;Map&lt;String, Object&gt;&gt; v, BeakerObjectConverter serializer) {</span>
+<span class="nc" id="L39">    this.v = v;</span>
+<span class="nc" id="L40">    this.valuesIterator = v.iterator();</span>
+<span class="nc" id="L41">    this.serializer = serializer;</span>
+<span class="nc" id="L42">    this.values = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L43">    this.columns = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L44">    this.classes = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L45">    this.subtype = LIST_OF_MAPS_SUBTYPE;</span>
+<span class="nc" id="L46">    this.initValues = nextValuesPage();</span>
+<span class="nc" id="L47">    createColumnNameAndType(initValues, serializer);</span>
+<span class="nc" id="L48">  }</span>
+
+  public void initValues() {
+<span class="nc" id="L51">    addToValues(buildValues(initValues));</span>
+<span class="nc" id="L52">    initValues = null;</span>
+<span class="nc" id="L53">  }</span>
+
+  private List&lt;Map&lt;String, Object&gt;&gt; allValues() {
+<span class="nc" id="L56">    List&lt;Map&lt;String, Object&gt;&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">    while (valuesIterator.hasNext()) {</span>
+<span class="nc" id="L58">      list.add(valuesIterator.next());</span>
+    }
+<span class="nc" id="L60">    return list;</span>
+  }
+
+  public List&lt;List&lt;?&gt;&gt; takeAllData() {
+<span class="nc" id="L64">    List&lt;List&lt;?&gt;&gt; items = buildValues(allValues());</span>
+<span class="nc" id="L65">    addToValues(items);</span>
+<span class="nc" id="L66">    return values;</span>
+  }
+
+
+  public List&lt;List&lt;?&gt;&gt; takeNextPage() {
+<span class="nc" id="L71">    List&lt;List&lt;?&gt;&gt; items = buildValues(nextValuesPage());</span>
+<span class="nc" id="L72">    addToValues(items);</span>
+<span class="nc" id="L73">    return items;</span>
+  }
+
+  private void addToValues(List&lt;List&lt;?&gt;&gt; items) {
+<span class="nc" id="L77">    values.addAll(items);</span>
+<span class="nc" id="L78">  }</span>
+
+  private List&lt;List&lt;?&gt;&gt; buildValues(List&lt;Map&lt;String, Object&gt;&gt; v) {
+<span class="nc" id="L81">    List&lt;List&lt;?&gt;&gt; values = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">    for (Map&lt;String, Object&gt; m : v) {</span>
+<span class="nc" id="L83">      List&lt;Object&gt; vals = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">      for (String cn : columns) {</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        if (m.containsKey(cn)) {</span>
+<span class="nc" id="L86">          vals.add(getValueForSerializer(m.get(cn), serializer));</span>
+        } else
+<span class="nc" id="L88">          vals.add(null);</span>
+<span class="nc" id="L89">      }</span>
+<span class="nc" id="L90">      values.add(vals);</span>
+<span class="nc" id="L91">    }</span>
+<span class="nc" id="L92">    return values;</span>
+  }
+
+  private List&lt;Map&lt;String, Object&gt;&gt; nextValuesPage(Iterator&lt;Map&lt;String, Object&gt;&gt; valuesIterator) {
+<span class="nc" id="L96">    List&lt;Map&lt;String, Object&gt;&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L97">    int i = 0;</span>
+<span class="nc bnc" id="L98" title="All 4 branches missed.">    while (i &lt; PAGE_SIZE &amp;&amp; valuesIterator.hasNext()) {</span>
+<span class="nc" id="L99">      list.add(valuesIterator.next());</span>
+<span class="nc" id="L100">      i++;</span>
+    }
+<span class="nc" id="L102">    return list;</span>
+  }
+
+  private List&lt;Map&lt;String, Object&gt;&gt; nextValuesPage() {
+<span class="nc" id="L106">    return nextValuesPage(valuesIterator);</span>
+  }
+
+
+  private void createColumnNameAndType(List&lt;Map&lt;String, Object&gt;&gt; values, BeakerObjectConverter serializer) {
+    // create columns
+<span class="nc bnc" id="L112" title="All 2 branches missed.">    if (values.size() &gt; 0) {</span>
+      // Every column gets inspected at least once, so put every column in
+      // a list with null for the initial type
+<span class="nc" id="L115">      ArrayList&lt;String&gt; columnOrder = new ArrayList&lt;String&gt;();</span>
+<span class="nc" id="L116">      ArrayList&lt;String&gt; columnsToCheck = new ArrayList&lt;String&gt;();</span>
+<span class="nc" id="L117">      Map&lt;String, String&gt; typeTracker = new LinkedHashMap&lt;String, String&gt;();</span>
+
+<span class="nc" id="L119">      Map&lt;String, Object&gt; firstRow = values.get(0);</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">      for (String columnName : firstRow.keySet()) {</span>
+<span class="nc" id="L121">        columnOrder.add(columnName);</span>
+<span class="nc" id="L122">        columnsToCheck.add(columnName);</span>
+<span class="nc" id="L123">        typeTracker.put(columnName, null);</span>
+<span class="nc" id="L124">      }</span>
+
+      // Visit each row and track the row's type. If some value is found to
+      // contain a string, the column is marked as string based and is no
+      // longer typechecked
+<span class="nc" id="L129">      List&lt;String&gt; columnsToRemove = new ArrayList&lt;String&gt;();</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">      for (Map&lt;String, Object&gt; row : values) {</span>
+        // Remove any columns requested from prior iteration
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        for (String columnToRemove : columnsToRemove) {</span>
+<span class="nc" id="L133">          columnsToCheck.remove(columnToRemove);</span>
+<span class="nc" id="L134">        }</span>
+<span class="nc" id="L135">        columnsToRemove = new ArrayList&lt;String&gt;();</span>
+
+<span class="nc" id="L137">        ListIterator&lt;String&gt; columnCheckIterator = columnsToCheck.listIterator();</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        while (columnCheckIterator.hasNext()) {</span>
+<span class="nc" id="L139">          String columnToCheck = columnCheckIterator.next();</span>
+<span class="nc" id="L140">          String currentType = typeTracker.get(columnToCheck);</span>
+
+<span class="nc bnc" id="L142" title="All 4 branches missed.">          if (currentType == null || !currentType.equals(&quot;string&quot;)) {</span>
+<span class="nc" id="L143">            Object rowItem = row.get(columnToCheck);</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">            if (rowItem != null) {</span>
+<span class="nc" id="L145">              String colType = rowItem.getClass().getName();</span>
+<span class="nc" id="L146">              String beakerColType = serializer.convertType(colType);</span>
+<span class="nc" id="L147">              typeTracker.put(columnToCheck, beakerColType);</span>
+
+<span class="nc bnc" id="L149" title="All 2 branches missed.">              if (beakerColType.equals(&quot;string&quot;)) {</span>
+<span class="nc" id="L150">                columnsToRemove.add(columnToCheck);</span>
+              }
+            }
+          }
+<span class="nc" id="L154">        }</span>
+<span class="nc" id="L155">      }</span>
+
+      // Put results of type checking into `columns` and `classes`
+<span class="nc bnc" id="L158" title="All 2 branches missed.">      for (String columnName : columnOrder) {</span>
+<span class="nc" id="L159">        String columnType = typeTracker.get(columnName);</span>
+<span class="nc" id="L160">        columns.add(columnName);</span>
+<span class="nc" id="L161">        classes.add(columnType);</span>
+<span class="nc" id="L162">      }</span>
+    }
+<span class="nc" id="L164">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Text.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.xychart.plotitem</a> &gt; <span class="el_source">Text.java</span></div><h1>Text.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.xychart.plotitem;
+
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.util.DateUtil;
+import org.apache.commons.lang3.SerializationUtils;
+
+import java.io.Serializable;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Calendar;
+import java.util.Date;
+
+
+/**
+ * Text
+ */
+<span class="nc" id="L34">public class Text implements Serializable, Cloneable {</span>
+
+<span class="nc" id="L36">  private Number x = 0.0d;</span>
+<span class="nc" id="L37">  private Number y = 0.0d;</span>
+<span class="nc" id="L38">  private boolean showPointer = true;</span>
+<span class="nc" id="L39">  private String text = &quot;&quot;;</span>
+<span class="nc" id="L40">  private Double pointerAngle = (-0.25f) * Math.PI;</span>
+  private Color color;
+<span class="nc" id="L42">  private int size = 13;</span>
+  private Class plotType;
+
+  public Number getX() {
+<span class="nc" id="L46">    return x;</span>
+  }
+
+  public void setX(Number x) {
+<span class="nc" id="L50">    this.x = x;</span>
+<span class="nc" id="L51">  }</span>
+
+  public void setX(Date x) {
+<span class="nc" id="L54">    this.x = DateUtil.dateToLong(x);</span>
+<span class="nc" id="L55">  }</span>
+
+  public void setX(Calendar x) {
+<span class="nc" id="L58">    this.x = DateUtil.dateToLong(x);</span>
+<span class="nc" id="L59">  }</span>
+
+  public void setX(Instant x) {
+<span class="nc" id="L62">    this.x = DateUtil.dateToLong(x);</span>
+<span class="nc" id="L63">  }</span>
+
+  public void setX(LocalDateTime x) {
+<span class="nc" id="L66">    this.x = DateUtil.dateToLong(x);</span>
+<span class="nc" id="L67">  }</span>
+
+  public void setX(LocalDate x) {
+<span class="nc" id="L70">    this.x = DateUtil.dateToLong(x);</span>
+<span class="nc" id="L71">  }</span>
+
+  public Number getY() {
+<span class="nc" id="L74">    return y;</span>
+  }
+
+  public void setY(Number y) {
+<span class="nc" id="L78">    this.y = y;</span>
+<span class="nc" id="L79">  }</span>
+
+  public Boolean getShowPointer() {
+<span class="nc" id="L82">    return showPointer;</span>
+  }
+
+  public void setShowPointer(boolean showPointer) {
+<span class="nc" id="L86">    this.showPointer = showPointer;</span>
+<span class="nc" id="L87">  }</span>
+
+  public String getText() {
+<span class="nc" id="L90">    return text;</span>
+  }
+
+  public void setText(String text) {
+<span class="nc" id="L94">    this.text = text;</span>
+<span class="nc" id="L95">  }</span>
+
+
+  public Double getPointerAngle() {
+<span class="nc" id="L99">    return pointerAngle;</span>
+  }
+
+  public void setPointerAngle(Double pointerAngle) {
+<span class="nc" id="L103">    this.pointerAngle = pointerAngle;</span>
+<span class="nc" id="L104">  }</span>
+
+  public Color getColor() {
+<span class="nc" id="L107">    return color;</span>
+  }
+
+  public void setColor(Color color) {
+<span class="nc" id="L111">    this.color = color;</span>
+<span class="nc" id="L112">  }</span>
+
+  public int getSize() {
+<span class="nc" id="L115">    return size;</span>
+  }
+
+  public void setSize(int size) {
+<span class="nc" id="L119">    this.size = size;</span>
+<span class="nc" id="L120">  }</span>
+
+  public Class getPlotType() {
+<span class="nc" id="L123">    return plotType;</span>
+  }
+
+  public void setPlotType(Class plotType) {
+<span class="nc" id="L127">    this.plotType = plotType;</span>
+<span class="nc" id="L128">  }</span>
+
+  @Override
+  public Object clone() throws CloneNotSupportedException {
+<span class="nc" id="L132">    return SerializationUtils.clone(this);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

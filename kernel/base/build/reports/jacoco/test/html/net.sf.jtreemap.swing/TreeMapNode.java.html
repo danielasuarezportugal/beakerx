@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TreeMapNode.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">net.sf.jtreemap.swing</a> &gt; <span class="el_source">TreeMapNode.java</span></div><h1>TreeMapNode.java</h1><pre class="source lang-java linenums">/*
+ * ObjectLab, http://www.objectlab.co.uk/open is supporting JTreeMap.
+ * 
+ * Based in London, we are world leaders in the design and development 
+ * of bespoke applications for the securities financing markets.
+ * 
+ * &lt;a href=&quot;http://www.objectlab.co.uk/open&quot;&gt;Click here to learn more&lt;/a&gt;
+ *           ___  _     _           _   _          _
+ *          / _ \| |__ (_) ___  ___| |_| |    __ _| |__
+ *         | | | | '_ \| |/ _ \/ __| __| |   / _` | '_ \
+ *         | |_| | |_) | |  __/ (__| |_| |__| (_| | |_) |
+ *          \___/|_.__// |\___|\___|\__|_____\__,_|_.__/
+ *                   |__/
+ *
+ *                     www.ObjectLab.co.uk
+ *
+ * $Id: TreeMapNode.java 145 2011-09-30 09:25:10Z jense128 $
+ * 
+ * Copyright 2006 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+package net.sf.jtreemap.swing;
+
+import javax.swing.tree.DefaultMutableTreeNode;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Vector;
+
+/**
+ * Node of a JTreeMap.&lt;BR&gt;
+ * 
+ * If the node is a branch, only the label is set.&lt;BR&gt;
+ * If the node is a leaf, we need a label, a weight and a value.
+ * &lt;p&gt;
+ * You can also use a TreeMapNode in a JTree.
+ * 
+ * @author Laurent Dutheil
+ */
+
+public class TreeMapNode extends DefaultMutableTreeNode {
+    private static final int DEFAULT_BORDER_SIZE = 3;
+
+    private static final long serialVersionUID = 742372833853976103L;
+
+    // max border between two nodes of the same level
+<span class="nc" id="L57">    private static int border = DEFAULT_BORDER_SIZE;</span>
+
+    private int height;
+    private Value value;
+<span class="nc" id="L61">    private double weight = 0.0;</span>
+    private int width;
+    private int x;
+    private int y;
+
+    /**
+     * Get the max border between two nodes of the same level.
+     * 
+     * @return Returns the border.
+     */
+    public static int getBorder() {
+<span class="nc" id="L72">        return TreeMapNode.border;</span>
+    }
+
+    /**
+     * Set the max border between two nodes of the same level.
+     * 
+     * @param border
+     *            The border to set.
+     */
+    public static void setBorder(final int border) {
+<span class="nc" id="L82">        TreeMapNode.border = border;</span>
+<span class="nc" id="L83">    }</span>
+
+    /**
+     * Constructor for a branch.
+     * 
+     * @param label
+     *            label of the branch.
+     */
+    public TreeMapNode(final String label) {
+<span class="nc" id="L92">        super(label);</span>
+<span class="nc" id="L93">        super.allowsChildren = true;</span>
+<span class="nc" id="L94">    }</span>
+
+    /**
+     * Constructor for a leaf.
+     * 
+     * @param label
+     *            label of the leaf.
+     * @param weight
+     *            weight of the leaf (if negative, we take the absolute value).
+     * @param value
+     *            Value associee a la feuille
+     */
+    public TreeMapNode(final String label, final double weight, final Value value) {
+<span class="nc" id="L107">        super(label);</span>
+        // the weight must be positive
+<span class="nc" id="L109">        this.weight = Math.abs(weight);</span>
+<span class="nc" id="L110">        this.value = value;</span>
+<span class="nc" id="L111">        super.allowsChildren = false;</span>
+<span class="nc" id="L112">    }</span>
+
+    /**
+     * add a new child to the node.
+     * 
+     * @param newChild
+     *            new child
+     */
+    public void add(final TreeMapNode newChild) {
+<span class="nc" id="L121">        super.add(newChild);</span>
+<span class="nc" id="L122">        this.setWeight(this.weight + newChild.getWeight());</span>
+<span class="nc" id="L123">    }</span>
+
+    /**
+     * get the active leaf.&lt;BR&gt;
+     * null if the passed position is not in this tree.
+     * 
+     * @param xParam
+     *            x-coordinate
+     * @param yParam
+     *            y-coordinate
+     * @return active leaf
+     */
+    public TreeMapNode getActiveLeaf(final int xParam, final int yParam) {
+
+<span class="nc bnc" id="L137" title="All 2 branches missed.">        if (this.isLeaf()) {</span>
+<span class="nc bnc" id="L138" title="All 8 branches missed.">            if ((xParam &gt;= this.getX()) &amp;&amp; (xParam &lt;= this.getX() + this.getWidth()) &amp;&amp; (yParam &gt;= this.getY()) &amp;&amp; (yParam &lt;= this.getY() + this.getHeight())) {</span>
+<span class="nc" id="L139">                return this;</span>
+            }
+        } else {
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            for (final Enumeration e = this.children(); e.hasMoreElements();) {</span>
+<span class="nc" id="L143">                final TreeMapNode node = (TreeMapNode) (e.nextElement());</span>
+<span class="nc bnc" id="L144" title="All 6 branches missed.">                if ((xParam &gt;= node.getX()) &amp;&amp; (xParam &lt;= node.getX() + node.getWidth()) &amp;&amp; (yParam &gt;= node.getY())</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                        &amp;&amp; (yParam &lt;= node.getY() + node.getHeight())) {</span>
+<span class="nc" id="L146">                    return node.getActiveLeaf(xParam, yParam);</span>
+                }
+<span class="nc" id="L148">            }</span>
+        }
+<span class="nc" id="L150">        return null;</span>
+    }
+
+    /**
+     * get the first child which fits the position.&lt;BR&gt;
+     * null if the passed position is not in this tree.
+     * 
+     * @param xParam
+     *            x-coordinate
+     * @param yParam
+     *            y-coordinate
+     * @return the first child which fits the position.
+     */
+    public TreeMapNode getChild(final int xParam, final int yParam) {
+<span class="nc bnc" id="L164" title="All 2 branches missed.">        if (!this.isLeaf()) {</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">            for (final Enumeration e = this.children(); e.hasMoreElements();) {</span>
+<span class="nc" id="L166">                final TreeMapNode node = (TreeMapNode) (e.nextElement());</span>
+<span class="nc bnc" id="L167" title="All 6 branches missed.">                if ((xParam &gt;= node.getX()) &amp;&amp; (xParam &lt;= node.getX() + node.getWidth()) &amp;&amp; (yParam &gt;= node.getY())</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">                        &amp;&amp; (yParam &lt;= node.getY() + node.getHeight())) {</span>
+<span class="nc" id="L169">                    return node;</span>
+                }
+<span class="nc" id="L171">            }</span>
+
+        }
+<span class="nc" id="L174">        return null;</span>
+    }
+
+    /**
+     * get a List with the children.
+     * 
+     * @return List with the children
+     */
+    @SuppressWarnings(&quot;unchecked&quot;)
+    public Vector getChildren() {
+<span class="nc" id="L184">        return this.children;</span>
+    }
+
+    /**
+     * get the height.
+     * 
+     * @return the height
+     */
+    public int getHeight() {
+<span class="nc" id="L193">        return this.height;</span>
+    }
+
+    /**
+     * get the label.
+     * 
+     * @return the label
+     */
+    public String getLabel() {
+<span class="nc bnc" id="L202" title="All 2 branches missed.">        return getUserObject() != null ? getUserObject().toString() : &quot;&quot;;</span>
+    }
+
+    /**
+     * get the label of the Value.
+     * 
+     * @return the label of the Value
+     */
+    public String getLabelValue() {
+<span class="nc bnc" id="L211" title="All 2 branches missed.">        return value != null ? this.value.getLabel() : &quot;&quot;;</span>
+    }
+
+    /**
+     * get the Value.
+     * 
+     * @return the value
+     */
+    public Value getValue() {
+<span class="nc" id="L220">        return this.value;</span>
+    }
+
+    /**
+     * get the double Value.
+     * 
+     * @return the double value
+     */
+    public double getDoubleValue() {
+<span class="nc" id="L229">        return this.value.getValue();</span>
+    }
+
+    /**
+     * get the weight.
+     * 
+     * @return the weight
+     */
+    public double getWeight() {
+<span class="nc" id="L238">        return this.weight;</span>
+    }
+
+    /**
+     * get the width.
+     * 
+     * @return the width
+     */
+    public int getWidth() {
+<span class="nc" id="L247">        return this.width;</span>
+    }
+
+    /**
+     * get the x-coordinate.
+     * 
+     * @return the x-coordinate
+     */
+    public int getX() {
+<span class="nc" id="L256">        return this.x;</span>
+    }
+
+    /**
+     * get the y-coordinate.
+     * 
+     * @return the y-coordinate
+     */
+    public int getY() {
+<span class="nc" id="L265">        return this.y;</span>
+    }
+
+    /**
+     * set the position and the size.
+     * 
+     * @param xParam
+     *            x-coordinate
+     * @param yParam
+     *            y-coordinate
+     * @param widthParam
+     *            the new width
+     * @param heightParam
+     *            the new height
+     */
+    public void setDimension(final int xParam, final int yParam, final int widthParam, final int heightParam) {
+<span class="nc" id="L281">        this.x = xParam;</span>
+<span class="nc" id="L282">        this.y = yParam;</span>
+<span class="nc" id="L283">        this.width = widthParam;</span>
+<span class="nc" id="L284">        this.height = heightParam;</span>
+<span class="nc" id="L285">    }</span>
+
+    /**
+     * set the height.
+     * 
+     * @param height
+     *            la nouvelle valeur de height
+     */
+    public void setHeight(final int height) {
+<span class="nc" id="L294">        this.height = height;</span>
+<span class="nc" id="L295">    }</span>
+
+    /**
+     * set the label.
+     * 
+     * @param label
+     *            the new label
+     */
+    public void setLabel(final String label) {
+<span class="nc" id="L304">        this.userObject = label;</span>
+<span class="nc" id="L305">    }</span>
+
+    /**
+     * set the position.
+     * 
+     * @param xParam
+     *            x-coordinate
+     * @param yParam
+     *            y-coordinate
+     */
+    public void setPosition(final int xParam, final int yParam) {
+<span class="nc" id="L316">        this.x = xParam;</span>
+<span class="nc" id="L317">        this.y = yParam;</span>
+<span class="nc" id="L318">    }</span>
+
+    /**
+     * set size.
+     * 
+     * @param widthParam
+     *            the new width
+     * @param heightParam
+     *            the new height
+     */
+    public void setSize(final int widthParam, final int heightParam) {
+<span class="nc" id="L329">        this.width = widthParam;</span>
+<span class="nc" id="L330">        this.height = heightParam;</span>
+<span class="nc" id="L331">    }</span>
+
+    /**
+     * set the Value.
+     * 
+     * @param value
+     *            the new Value
+     */
+    public void setValue(final Value value) {
+<span class="nc" id="L340">        this.value = value;</span>
+<span class="nc" id="L341">    }</span>
+
+    /**
+     * set the weight of the node and update the parents.
+     * 
+     * @param weight
+     *            the new weight
+     */
+    public void setWeight(final double weight) {
+<span class="nc" id="L350">        final double newWeight = Math.abs(weight);</span>
+<span class="nc bnc" id="L351" title="All 2 branches missed.">        if (this.parent != null) {</span>
+<span class="nc" id="L352">            ((TreeMapNode) this.parent).setWeight(((TreeMapNode) this.parent).weight - this.weight + newWeight);</span>
+        }
+<span class="nc" id="L354">        this.weight = newWeight;</span>
+<span class="nc" id="L355">    }</span>
+
+    /**
+     * set the width.
+     * 
+     * @param width
+     *            la nouvelle valeur de width
+     */
+    public void setWidth(final int width) {
+<span class="nc" id="L364">        this.width = width;</span>
+<span class="nc" id="L365">    }</span>
+
+    /**
+     * set the x-coordinate.
+     * 
+     * @param x
+     *            the new x-coordinate
+     */
+    public void setX(final int x) {
+<span class="nc" id="L374">        this.x = x;</span>
+<span class="nc" id="L375">    }</span>
+
+    /**
+     * set the y-coordinate.
+     * 
+     * @param y
+     *            the new y-coordinate
+     */
+    public void setY(final int y) {
+<span class="nc" id="L384">        this.y = y;</span>
+<span class="nc" id="L385">    }</span>
+}
+/*
+ *                 ObjectLab is supporing JTreeMap
+ * 
+ * Based in London, we are world leaders in the design and development 
+ * of bespoke applications for the securities financing markets.
+ * 
+ * &lt;a href=&quot;http://www.objectlab.co.uk/open&quot;&gt;Click here to learn more about us&lt;/a&gt;
+ *           ___  _     _           _   _          _
+ *          / _ \| |__ (_) ___  ___| |_| |    __ _| |__
+ *         | | | | '_ \| |/ _ \/ __| __| |   / _` | '_ \
+ *         | |_| | |_) | |  __/ (__| |_| |__| (_| | |_) |
+ *          \___/|_.__// |\___|\___|\__|_____\__,_|_.__/
+ *                   |__/
+ *
+ *                     www.ObjectLab.co.uk
+ */
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

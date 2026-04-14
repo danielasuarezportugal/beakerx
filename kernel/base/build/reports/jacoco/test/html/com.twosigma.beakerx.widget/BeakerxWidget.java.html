@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BeakerxWidget.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">BeakerxWidget.java</span></div><h1>BeakerxWidget.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import com.twosigma.beakerx.kernel.comm.Comm;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static java.util.Arrays.asList;
+
+public abstract class BeakerxWidget extends Widget {
+
+<span class="nc" id="L31">  private static final Logger logger = LoggerFactory.getLogger(BeakerxWidget.class);</span>
+
+  public static final String MODEL_MODULE_VALUE = &quot;beakerx&quot;;
+  public static final String VIEW_MODULE_VALUE = &quot;beakerx&quot;;
+  public static final String MODEL = &quot;model&quot;;
+  public static final String MODEL_UPDATE = &quot;updateData&quot;;
+
+  public BeakerxWidget(Comm comm) {
+<span class="nc" id="L39">    super(comm);</span>
+<span class="nc" id="L40">  }</span>
+
+<span class="nc" id="L42">  public BeakerxWidget() {</span>
+<span class="nc" id="L43">  }</span>
+
+<span class="nc" id="L45">  private UpdateModel updateModel = (List&lt;ChangeItem&gt; changes) -&gt; {</span>
+    //empty function
+<span class="nc" id="L47">  };</span>
+
+  protected abstract Map serializeToJsonObject();
+
+  protected abstract Map serializeToJsonObject(Object item);
+
+  @Override
+  protected void addValueChangeMsgCallback() {
+<span class="nc" id="L55">  }</span>
+
+  @Override
+  protected HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content) {
+<span class="nc" id="L59">    return content;</span>
+  }
+
+  @Override
+  public String getModelModuleValue() {
+<span class="nc" id="L64">    return BeakerxWidget.MODEL_MODULE_VALUE;</span>
+  }
+
+  @Override
+  public String getViewModuleValue() {
+<span class="nc" id="L69">    return BeakerxWidget.VIEW_MODULE_VALUE;</span>
+  }
+
+  public void sendModel() {
+<span class="nc" id="L73">    this.updateModel.update(doSendModel());</span>
+<span class="nc" id="L74">  }</span>
+
+  protected List&lt;ChangeItem&gt; doSendModel(){
+<span class="nc" id="L77">    return new ArrayList&lt;ChangeItem&gt;(){</span>
+      {
+<span class="nc" id="L79">        add(new ChangeItem(MODEL, serializeToJsonObject()));</span>
+<span class="nc" id="L80">      }</span>
+    };
+  }
+
+  protected void sendModelUpdate(Object item) {
+<span class="nc" id="L85">    this.updateModel.update(asList(new ChangeItem(MODEL_UPDATE, serializeToJsonObject(item))));</span>
+<span class="nc" id="L86">  }</span>
+
+  protected void sendModelUpdate() {
+<span class="nc" id="L89">    this.updateModel.update(asList(new ChangeItem(MODEL_UPDATE, serializeToJsonObject())));</span>
+<span class="nc" id="L90">  }</span>
+
+  private void enableModelUpdate() {
+<span class="nc" id="L93">    updateModel = (changeItems) -&gt; sendUpdate(changeItems);</span>
+<span class="nc" id="L94">  }</span>
+
+  interface UpdateModel {
+    void update(List&lt;ChangeItem&gt; changes);
+  }
+
+  @Override
+  public void activateWidgetInContainer() {
+<span class="nc" id="L102">    beforeDisplay();</span>
+<span class="nc" id="L103">    super.activateWidgetInContainer();</span>
+<span class="nc" id="L104">  }</span>
+
+  @Override
+  public void beforeDisplay() {
+<span class="nc" id="L108">    enableModelUpdate();</span>
+<span class="nc" id="L109">    sendModel();</span>
+<span class="nc" id="L110">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

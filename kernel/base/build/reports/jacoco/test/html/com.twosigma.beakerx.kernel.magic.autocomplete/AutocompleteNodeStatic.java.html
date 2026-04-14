@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AutocompleteNodeStatic.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.magic.autocomplete</a> &gt; <span class="el_source">AutocompleteNodeStatic.java</span></div><h1>AutocompleteNodeStatic.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.magic.autocomplete;
+
+import com.twosigma.beakerx.autocomplete.AutocompleteNode;
+import com.twosigma.beakerx.autocomplete.AutocompleteResult;
+
+import java.util.Collection;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+public class AutocompleteNodeStatic extends AutocompleteNode {
+
+  public AutocompleteNodeStatic(String name, List&lt;AutocompleteNode&gt; children) {
+<span class="nc" id="L30">    super(name, children);</span>
+<span class="nc" id="L31">  }</span>
+
+  public Optional&lt;AutocompleteResult&gt; matchToTheWord(String text, LinkedList&lt;String&gt; parts, String last) {
+<span class="nc bnc" id="L34" title="All 2 branches missed.">    if (parts.isEmpty()) {</span>
+<span class="nc" id="L35">      List&lt;String&gt; matches = findMatches(getChildren(), last);</span>
+<span class="nc bnc" id="L36" title="All 2 branches missed.">      if (!matches.isEmpty()) {</span>
+<span class="nc" id="L37">        return Optional.of(new AutocompleteResult(matches, text.length() - last.length()));</span>
+      }
+<span class="nc" id="L39">      return Optional.empty();</span>
+    } else {
+<span class="nc" id="L41">      Optional&lt;AutocompleteNode&gt; node = findNode(parts);</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">      if (node.isPresent()) {</span>
+<span class="nc" id="L43">        return node.get().matchToTheWord(text, parts, last);</span>
+      }
+<span class="nc" id="L45">      return Optional.empty();</span>
+    }
+  }
+
+  public Optional&lt;AutocompleteResult&gt; findNextWord(String text, LinkedList&lt;String&gt; parts) {
+<span class="nc bnc" id="L50" title="All 2 branches missed.">    if (parts.isEmpty()) {</span>
+<span class="nc" id="L51">      List&lt;String&gt; matches = getChildren().stream().map(x -&gt; x.getName()).collect(Collectors.toList());</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">      if (!matches.isEmpty()) {</span>
+<span class="nc" id="L53">        return Optional.of(new AutocompleteResult(matches, text.length()));</span>
+      }
+<span class="nc" id="L55">      return Optional.empty();</span>
+    } else {
+<span class="nc" id="L57">      Optional&lt;AutocompleteNode&gt; node = findNode(parts);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">      if (node.isPresent()) {</span>
+<span class="nc" id="L59">        return node.get().findNextWord(text, parts);</span>
+      }
+<span class="nc" id="L61">      return Optional.empty();</span>
+    }
+  }
+
+  private List&lt;String&gt; findMatches(Collection&lt;AutocompleteNode&gt; nodes, String txt) {
+<span class="nc" id="L66">    return nodes.stream()</span>
+<span class="nc" id="L67">            .filter(x -&gt; x.getName().startsWith(txt))</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">            .filter(x -&gt; !x.getName().equals(txt))</span>
+<span class="nc" id="L69">            .map(x -&gt; x.getName())</span>
+<span class="nc" id="L70">            .collect(Collectors.toList());</span>
+  }
+
+
+  private Optional&lt;AutocompleteNode&gt; findNode(LinkedList&lt;String&gt; parts) {
+<span class="nc" id="L75">    String first = parts.removeFirst();</span>
+<span class="nc" id="L76">    return getChildren().stream().filter(x -&gt; x.getName().equals(first)).findFirst();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

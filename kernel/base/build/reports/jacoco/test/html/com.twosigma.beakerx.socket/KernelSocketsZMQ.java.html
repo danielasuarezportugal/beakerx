@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KernelSocketsZMQ.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.socket</a> &gt; <span class="el_source">KernelSocketsZMQ.java</span></div><h1>KernelSocketsZMQ.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.socket;
+
+import com.twosigma.beakerx.handler.Handler;
+import com.twosigma.beakerx.kernel.Config;
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.kernel.KernelSockets;
+import com.twosigma.beakerx.kernel.SocketCloseAction;
+import com.twosigma.beakerx.kernel.msg.JupyterMessages;
+import com.twosigma.beakerx.message.Header;
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.message.MessageSerializer;
+import com.twosigma.beakerx.security.HashedMessageAuthenticationCode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.zeromq.ZFrame;
+import org.zeromq.ZMQ;
+import org.zeromq.ZMsg;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.SHUTDOWN_REPLY;
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.SHUTDOWN_REQUEST;
+import static com.twosigma.beakerx.message.MessageSerializer.toJson;
+import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
+
+public class KernelSocketsZMQ extends KernelSockets {
+
+<span class="nc" id="L49">  public static final Logger logger = LoggerFactory.getLogger(KernelSocketsZMQ.class);</span>
+
+  public static final String DELIM = &quot;&lt;IDS|MSG&gt;&quot;;
+
+  private KernelFunctionality kernel;
+  private SocketCloseAction closeAction;
+  private HashedMessageAuthenticationCode hmac;
+  private ZMQ.Socket hearbeatSocket;
+  private ZMQ.Socket controlSocket;
+  private ZMQ.Socket shellSocket;
+  private ZMQ.Socket iopubSocket;
+  private ZMQ.Socket stdinSocket;
+  private ZMQ.Poller sockets;
+  private ZMQ.Context context;
+
+<span class="nc" id="L64">  private boolean shutdownSystem = false;</span>
+
+<span class="nc" id="L66">  public KernelSocketsZMQ(KernelFunctionality kernel, Config configuration, SocketCloseAction closeAction) {</span>
+<span class="nc" id="L67">    this.closeAction = closeAction;</span>
+<span class="nc" id="L68">    this.kernel = kernel;</span>
+<span class="nc" id="L69">    this.hmac = new HashedMessageAuthenticationCode(configuration.getKey());</span>
+<span class="nc" id="L70">    this.context = ZMQ.context(1);</span>
+<span class="nc" id="L71">    configureSockets(configuration);</span>
+<span class="nc" id="L72">  }</span>
+
+  private void configureSockets(Config configuration) {
+<span class="nc" id="L75">    final String connection = configuration.getTransport() + &quot;://&quot; + configuration.getHost();</span>
+
+<span class="nc" id="L77">    hearbeatSocket = getNewSocket(ZMQ.REP, configuration.getHeartbeat(), connection, context);</span>
+<span class="nc" id="L78">    iopubSocket = getNewSocket(ZMQ.PUB, configuration.getIopub(), connection, context);</span>
+<span class="nc" id="L79">    controlSocket = getNewSocket(ZMQ.ROUTER, configuration.getControl(), connection, context);</span>
+<span class="nc" id="L80">    stdinSocket = getNewSocket(ZMQ.ROUTER, configuration.getStdin(), connection, context);</span>
+<span class="nc" id="L81">    shellSocket = getNewSocket(ZMQ.ROUTER, configuration.getShell(), connection, context);</span>
+
+<span class="nc" id="L83">    sockets = new ZMQ.Poller(4);</span>
+<span class="nc" id="L84">    sockets.register(controlSocket, ZMQ.Poller.POLLIN);</span>
+<span class="nc" id="L85">    sockets.register(hearbeatSocket, ZMQ.Poller.POLLIN);</span>
+<span class="nc" id="L86">    sockets.register(shellSocket, ZMQ.Poller.POLLIN);</span>
+<span class="nc" id="L87">    sockets.register(stdinSocket, ZMQ.Poller.POLLIN);</span>
+<span class="nc" id="L88">  }</span>
+
+  public void publish(List&lt;Message&gt; message) {
+<span class="nc" id="L91">    sendMsg(this.iopubSocket, message);</span>
+<span class="nc" id="L92">  }</span>
+
+  public void send(Message message) {
+<span class="nc" id="L95">    sendMsg(this.shellSocket, singletonList(message));</span>
+<span class="nc" id="L96">  }</span>
+
+  public String sendStdIn(Message message) {
+<span class="nc" id="L99">    sendMsg(this.stdinSocket, singletonList(message));</span>
+<span class="nc" id="L100">    return handleStdIn();</span>
+  }
+
+  private synchronized void sendMsg(ZMQ.Socket socket, List&lt;Message&gt; messages) {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">    if (!isShutdown()) {</span>
+<span class="nc" id="L105">      messages.forEach(message -&gt; {</span>
+<span class="nc" id="L106">        String header = toJson(message.getHeader());</span>
+<span class="nc" id="L107">        String parent = toJson(message.getParentHeader());</span>
+<span class="nc" id="L108">        String meta = toJson(message.getMetadata());</span>
+<span class="nc" id="L109">        String content = toJson(message.getContent());</span>
+<span class="nc" id="L110">        String digest = hmac.sign(Arrays.asList(header, parent, meta, content));</span>
+
+<span class="nc" id="L112">        ZMsg newZmsg = new ZMsg();</span>
+<span class="nc" id="L113">        message.getIdentities().forEach(newZmsg::add);</span>
+<span class="nc" id="L114">        newZmsg.add(DELIM);</span>
+<span class="nc" id="L115">        newZmsg.add(digest.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L116">        newZmsg.add(header.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L117">        newZmsg.add(parent.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L118">        newZmsg.add(meta.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L119">        newZmsg.add(content.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L120">        message.getBuffers().forEach(x -&gt; newZmsg.add(x));</span>
+<span class="nc" id="L121">        newZmsg.send(socket);</span>
+<span class="nc" id="L122">      });</span>
+    }
+<span class="nc" id="L124">  }</span>
+
+  private Message readMessage(ZMQ.Socket socket) {
+<span class="nc" id="L127">    ZMsg zmsg = null;</span>
+<span class="nc" id="L128">    Message message = null;</span>
+    try {
+<span class="nc" id="L130">      zmsg = ZMsg.recvMsg(socket);</span>
+<span class="nc" id="L131">      ZFrame[] parts = new ZFrame[zmsg.size()];</span>
+<span class="nc" id="L132">      zmsg.toArray(parts);</span>
+<span class="nc" id="L133">      byte[] uuid = parts[MessageParts.UUID].getData();</span>
+<span class="nc" id="L134">      byte[] header = parts[MessageParts.HEADER].getData();</span>
+<span class="nc" id="L135">      byte[] parent = parts[MessageParts.PARENT].getData();</span>
+<span class="nc" id="L136">      byte[] metadata = parts[MessageParts.METADATA].getData();</span>
+<span class="nc" id="L137">      byte[] content = parts[MessageParts.CONTENT].getData();</span>
+<span class="nc" id="L138">      byte[] expectedSig = parts[MessageParts.HMAC].getData();</span>
+
+<span class="nc" id="L140">      verifyDelim(parts[MessageParts.DELIM]);</span>
+<span class="nc" id="L141">      verifySignatures(expectedSig, header, parent, metadata, content);</span>
+
+<span class="nc" id="L143">      message = new Message(parse(header, Header.class));</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">      if (uuid != null) {</span>
+<span class="nc" id="L145">        message.getIdentities().add(uuid);</span>
+      }
+<span class="nc" id="L147">      message.setParentHeader(parse(parent, Header.class));</span>
+<span class="nc" id="L148">      message.setMetadata(parse(metadata, LinkedHashMap.class));</span>
+<span class="nc" id="L149">      message.setContent(parse(content, LinkedHashMap.class));</span>
+
+    } finally {
+<span class="nc bnc" id="L152" title="All 2 branches missed.">      if (zmsg != null) {</span>
+<span class="nc" id="L153">        zmsg.destroy();</span>
+      }
+    }
+
+<span class="nc" id="L157">    return message;</span>
+  }
+
+  @Override
+  public void run() {
+    try {
+<span class="nc bnc" id="L163" title="All 2 branches missed.">      while (!this.isShutdown()) {</span>
+<span class="nc" id="L164">        sockets.poll();</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        if (isControlMsg()) {</span>
+<span class="nc" id="L166">          handleControlMsg();</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        } else if (isHeartbeatMsg()) {</span>
+<span class="nc" id="L168">          handleHeartbeat();</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        } else if (isShellMsg()) {</span>
+<span class="nc" id="L170">          handleShell();</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">        } else if (isStdinMsg()) {</span>
+<span class="nc" id="L172">          handleStdIn();</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        } else if (this.isShutdown()) {</span>
+<span class="nc" id="L174">          break;</span>
+        }
+      }
+<span class="nc" id="L177">    } catch (Exception e) {</span>
+<span class="nc" id="L178">      throw new RuntimeException(e);</span>
+<span class="nc" id="L179">    } catch (Error e) {</span>
+<span class="nc" id="L180">      logger.error(e.toString());</span>
+    } finally {
+<span class="nc" id="L182">      close();</span>
+    }
+<span class="nc" id="L184">  }</span>
+
+  private String handleStdIn() {
+<span class="nc" id="L187">    Message msg = readMessage(stdinSocket);</span>
+<span class="nc" id="L188">    return (String) msg.getContent().get(&quot;value&quot;);</span>
+  }
+
+  private void handleShell() {
+<span class="nc" id="L192">    Message message = readMessage(shellSocket);</span>
+<span class="nc" id="L193">    Handler&lt;Message&gt; handler = kernel.getHandler(message.type());</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">    if (handler != null) {</span>
+<span class="nc" id="L195">      handler.handle(message);</span>
+    }
+<span class="nc" id="L197">  }</span>
+
+  private void handleHeartbeat() {
+<span class="nc" id="L200">    byte[] buffer = hearbeatSocket.recv(0);</span>
+<span class="nc" id="L201">    hearbeatSocket.send(buffer);</span>
+<span class="nc" id="L202">  }</span>
+
+  private void handleControlMsg() {
+<span class="nc" id="L205">    Message message = readMessage(controlSocket);</span>
+<span class="nc" id="L206">    JupyterMessages type = message.getHeader().getTypeEnum();</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">    if (type.equals(SHUTDOWN_REQUEST)) {</span>
+<span class="nc" id="L208">      Message reply = new Message(new Header(SHUTDOWN_REPLY, message.getHeader().getSession()));</span>
+<span class="nc" id="L209">      reply.setParentHeader(message.getHeader());</span>
+<span class="nc" id="L210">      reply.setContent(message.getContent());</span>
+<span class="nc" id="L211">      sendMsg(controlSocket, Collections.singletonList(reply));</span>
+<span class="nc" id="L212">      shutdown();</span>
+    }
+<span class="nc" id="L214">  }</span>
+
+  private ZMQ.Socket getNewSocket(int type, int port, String connection, ZMQ.Context context) {
+<span class="nc" id="L217">    ZMQ.Socket socket = context.socket(type);</span>
+<span class="nc" id="L218">    socket.bind(connection + &quot;:&quot; + String.valueOf(port));</span>
+<span class="nc" id="L219">    return socket;</span>
+  }
+
+  private void close() {
+<span class="nc" id="L223">    closeAction.close();</span>
+<span class="nc" id="L224">    closeSockets();</span>
+<span class="nc" id="L225">  }</span>
+
+  private void closeSockets() {
+    try {
+<span class="nc bnc" id="L229" title="All 2 branches missed.">      if (shellSocket != null) {</span>
+<span class="nc" id="L230">        shellSocket.close();</span>
+      }
+<span class="nc bnc" id="L232" title="All 2 branches missed.">      if (controlSocket != null) {</span>
+<span class="nc" id="L233">        controlSocket.close();</span>
+      }
+<span class="nc bnc" id="L235" title="All 2 branches missed.">      if (iopubSocket != null) {</span>
+<span class="nc" id="L236">        iopubSocket.close();</span>
+      }
+<span class="nc bnc" id="L238" title="All 2 branches missed.">      if (stdinSocket != null) {</span>
+<span class="nc" id="L239">        stdinSocket.close();</span>
+      }
+<span class="nc bnc" id="L241" title="All 2 branches missed.">      if (hearbeatSocket != null) {</span>
+<span class="nc" id="L242">        hearbeatSocket.close();</span>
+      }
+<span class="nc" id="L244">      context.close();</span>
+<span class="nc" id="L245">    } catch (Exception e) {</span>
+<span class="nc" id="L246">    }</span>
+<span class="nc" id="L247">  }</span>
+
+  private void verifySignatures(byte[] expectedSig, byte[] header, byte[] parent, byte[] metadata, byte[] content) {
+<span class="nc" id="L250">    String actualSig = hmac.signBytes(new ArrayList&lt;&gt;(asList(header, parent, metadata, content)));</span>
+<span class="nc" id="L251">    String expectedSigAsString = new String(expectedSig, StandardCharsets.UTF_8);</span>
+<span class="nc bnc" id="L252" title="All 2 branches missed.">    if (!expectedSigAsString.equals(actualSig)) {</span>
+<span class="nc" id="L253">      throw new RuntimeException(&quot;Signatures do not match.&quot;);</span>
+    }
+<span class="nc" id="L255">  }</span>
+
+  private String verifyDelim(ZFrame zframe) {
+<span class="nc" id="L258">    String delim = new String(zframe.getData(), StandardCharsets.UTF_8);</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">    if (!DELIM.equals(delim)) {</span>
+<span class="nc" id="L260">      throw new RuntimeException(&quot;Delimiter &lt;IDS|MSG&gt; not found&quot;);</span>
+    }
+<span class="nc" id="L262">    return delim;</span>
+  }
+
+  private boolean isStdinMsg() {
+<span class="nc" id="L266">    return sockets.pollin(3);</span>
+  }
+
+  private boolean isShellMsg() {
+<span class="nc" id="L270">    return sockets.pollin(2);</span>
+  }
+
+  private boolean isHeartbeatMsg() {
+<span class="nc" id="L274">    return sockets.pollin(1);</span>
+  }
+
+  private boolean isControlMsg() {
+<span class="nc" id="L278">    return sockets.pollin(0);</span>
+  }
+
+  private void shutdown() {
+<span class="nc" id="L282">    logger.debug(&quot;kernel shutdown&quot;);</span>
+<span class="nc" id="L283">    this.shutdownSystem = true;</span>
+<span class="nc" id="L284">  }</span>
+
+  private boolean isShutdown() {
+<span class="nc" id="L287">    return this.shutdownSystem;</span>
+  }
+
+  private &lt;T&gt; T parse(byte[] bytes, Class&lt;T&gt; theClass) {
+<span class="nc bnc" id="L291" title="All 2 branches missed.">    return bytes != null ? MessageSerializer.parse(new String(bytes, StandardCharsets.UTF_8), theClass) : null;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

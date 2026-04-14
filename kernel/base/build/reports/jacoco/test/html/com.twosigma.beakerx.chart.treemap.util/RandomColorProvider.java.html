@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RandomColorProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.treemap.util</a> &gt; <span class="el_source">RandomColorProvider.java</span></div><h1>RandomColorProvider.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.treemap.util;
+
+import com.twosigma.beakerx.chart.Color;
+import net.sf.jtreemap.swing.TreeMapNode;
+
+import java.lang.reflect.Field;
+import java.util.List;
+
+
+public class RandomColorProvider extends ColorProvider {
+
+<span class="nc" id="L28">  private static final Color[] COLOURS = new Color[]{new Color(33, 87, 141), // blue</span>
+                                                     new Color(140, 29, 23), // red
+                                                     new Color(150, 130, 54),// yellow
+                                                     new Color(20, 30, 120), // violet
+                                                     new Color(54, 100, 54), // green
+                                                     new Color(0, 30, 50),   // dark
+                                                     new Color(102, 102, 51),
+                                                     new Color(255, 51, 153),
+                                                     new Color(255, 153, 51),
+                                                     new Color(204, 204, 51),
+                                                     new Color(205, 102, 204),
+                                                     new Color(51, 153, 255),
+                                                     new Color(153, 102, 0)};
+
+<span class="nc" id="L42">  private int cursor = 0;</span>
+  private final Color[] colours;
+<span class="nc" id="L44">  private boolean groupByParent = false;</span>
+
+<span class="nc" id="L46">  private final java.util.TreeMap&lt;Object, Color&gt; mapping = new java.util.TreeMap&lt;&gt;();</span>
+
+<span class="nc" id="L48">  public RandomColorProvider() {</span>
+<span class="nc" id="L49">    this.colours = COLOURS;</span>
+<span class="nc" id="L50">  }</span>
+
+<span class="nc" id="L52">  public RandomColorProvider(final Color[] colours) {</span>
+<span class="nc" id="L53">    this.colours = colours;</span>
+<span class="nc" id="L54">  }</span>
+
+<span class="nc" id="L56">  public RandomColorProvider(List&lt;Object&gt; colors) {</span>
+<span class="nc" id="L57">    this.colours = new Color[colors.size()];</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">    for (int i = 0; i &lt; colors.size(); i++) {</span>
+<span class="nc" id="L59">      this.colours[i] = createChartColor(colors.get(i));</span>
+    }
+<span class="nc" id="L61">  }</span>
+
+  @Override
+  public Color getColor(TreeMapNode node) {
+    Object value;
+<span class="nc bnc" id="L66" title="All 4 branches missed.">    if (groupByParent &amp;&amp; node.getParent() instanceof TreeMapNode){</span>
+<span class="nc" id="L67">      value = ((TreeMapNode) node.getParent()).getLabel();</span>
+    }else{
+<span class="nc" id="L69">      value = getValue(node);</span>
+    }
+
+<span class="nc bnc" id="L72" title="All 2 branches missed.">    if (!this.mapping.containsKey(value)) {</span>
+<span class="nc" id="L73">      mapping.put(value, colours[this.cursor]);</span>
+<span class="nc" id="L74">      cursor++;</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">      if (this.cursor == colours.length) {</span>
+<span class="nc" id="L76">        cursor = 0;</span>
+      }
+    }
+<span class="nc" id="L79">    return mapping.get(value);</span>
+  }
+
+  private Color createChartColor(Object color) {
+<span class="nc bnc" id="L83" title="All 2 branches missed.">    if (color instanceof List) {</span>
+      try {
+<span class="nc" id="L85">        return new Color((int) ((List) color).get(0),</span>
+<span class="nc" id="L86">                         (int) ((List) color).get(1),</span>
+<span class="nc" id="L87">                         (int) ((List) color).get(2));</span>
+<span class="nc" id="L88">      } catch (IndexOutOfBoundsException x) {</span>
+<span class="nc" id="L89">        throw new RuntimeException(&quot;Color list too short&quot;);</span>
+      }
+
+    }
+<span class="nc" id="L93">    String colorAsStr = (String) color;</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">    if (colorAsStr.indexOf(&quot;#&quot;) == 0) {</span>
+<span class="nc" id="L95">      return Color.decode(colorAsStr);</span>
+    }
+<span class="nc" id="L97">    return colorFromName(colorAsStr);</span>
+  }
+
+  private Color colorFromName(String color) {
+    try {
+<span class="nc" id="L102">      Field field = Class.forName(&quot;com.twosigma.beakerx.chart.Color&quot;).getField(color);</span>
+<span class="nc" id="L103">      return (Color) field.get(null);</span>
+<span class="nc" id="L104">    } catch (ClassNotFoundException | IllegalAccessException | NoSuchFieldException x) {</span>
+<span class="nc" id="L105">      throw new RuntimeException(String.format(&quot;Can not parse color '%s'&quot;, color), x);</span>
+    }
+  }
+
+  public boolean isGroupByParent() {
+<span class="nc" id="L110">    return groupByParent;</span>
+  }
+
+  public void setGroupByParent(boolean groupByParent) {
+<span class="nc" id="L114">    this.groupByParent = groupByParent;</span>
+<span class="nc" id="L115">  }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

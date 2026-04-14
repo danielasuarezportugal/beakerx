@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TreeMap.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.treemap</a> &gt; <span class="el_source">TreeMap.java</span></div><h1>TreeMap.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.treemap;
+
+import com.twosigma.beakerx.chart.Chart;
+import com.twosigma.beakerx.chart.ChartToJson;
+import com.twosigma.beakerx.chart.treemap.util.ColorProvider;
+import com.twosigma.beakerx.chart.treemap.util.IToolTipBuilder;
+import com.twosigma.beakerx.chart.treemap.util.RandomColorProvider;
+import net.sf.jtreemap.swing.TreeMapNode;
+
+import static com.twosigma.beakerx.widget.BeakerxPlot.MODEL_NAME_VALUE;
+import static com.twosigma.beakerx.widget.BeakerxPlot.VIEW_NAME_VALUE;
+
+public class TreeMap extends Chart {
+
+  public static final int ROWS_LIMIT = 1_000;
+
+  // root of the tree
+<span class="nc" id="L34">  private TreeMapNode root = null;</span>
+
+  // color provider
+<span class="nc" id="L37">  private ColorProvider colorProvider = null;</span>
+
+<span class="nc" id="L39">  private IToolTipBuilder toolTipBuilder = null;</span>
+
+  /**
+   * If mode is specified, sets the layout algorithm. If mode is not specified, returns the current layout
+   * algorithm, which defaults to &quot;squarify&quot;. The following modes are supported:
+   * &lt;p&gt;
+   * squarify - rectangular subdivision; squareness controlled via the target ratio.
+   * slice - horizontal subdivision.
+   * dice - vertical subdivision.
+   * slice-dice - alternating between horizontal and vertical subdivision.
+   */
+  private Mode mode;
+
+
+  /**
+   * If ratio is specified, sets the layout ratio. If ratio is not specified, returns the current layout
+   * ratio, which defaults to .5 * (1 + Math.sqrt(5))
+   */
+  private Double ratio;
+
+  /**
+   * If sticky is specified, sets whether or not the treemap layout is &quot;sticky&quot;: a sticky treemap
+   * layout will preserve the relative arrangement of nodes across transitions. The allocation of nodes
+   * into squarified horizontal and vertical rows is persisted across updates by storing a z attribute
+   * on the last element in each row; this allows nodes to be resized smoothly, without shuffling or
+   * occlusion that would impede perception of changing values. Note, however, that this results in a
+   * suboptimal layout for one of the two states. If sticky is not specified, returns whether the
+   * treemap layout is sticky.
+   * Implementation note: sticky treemaps cache the array of nodes internally; therefore,
+   * it is not possible to reuse the same layout instance on multiple datasets. To reset the
+   * cached state when switching datasets with a sticky layout, call sticky(true) again. Since
+   * version 1.25.0, hierarchy layouts no longer copy the input data by default on each invocation,
+   * so it may be possible to eliminate caching and make the layout fully stateless.
+   */
+  private Boolean sticky;
+
+  /**
+   * If round is specified, sets whether or not the treemap layout will round to exact pixel boundaries.
+   * This can be nice to avoid antialiasing artifacts in SVG. If round is not specified, returns whether
+   * the treemap will be rounded.
+   */
+  private Boolean round;
+
+
+  //determine value accessor for chart
+<span class="nc" id="L84">  private ValueAccessor valueAccessor = ValueAccessor.VALUE;</span>
+
+
+  public TreeMap(final TreeMapNode root) {
+<span class="nc" id="L88">    this();</span>
+<span class="nc" id="L89">    setRoot(root);</span>
+<span class="nc" id="L90">  }</span>
+
+  public TreeMap() {
+<span class="nc" id="L93">    super();</span>
+<span class="nc" id="L94">    openComm();</span>
+<span class="nc" id="L95">    setColorProvider(new RandomColorProvider());</span>
+<span class="nc" id="L96">    setShowLegend(false);</span>
+<span class="nc" id="L97">  }</span>
+
+  /**
+   * get the root.
+   *
+   * @return the root
+   */
+  public TreeMapNode getRoot() {
+<span class="nc" id="L105">    return root;</span>
+  }
+
+
+  /**
+   * set the new root.
+   *
+   * @param newRoot the new root to set
+   */
+  public void setRoot(final TreeMapNode newRoot) {
+<span class="nc" id="L115">    root = newRoot;</span>
+<span class="nc" id="L116">  }</span>
+
+  public Mode getMode() {
+<span class="nc" id="L119">    return mode;</span>
+  }
+
+  public void setMode(Mode mode) {
+<span class="nc" id="L123">    this.mode = mode;</span>
+<span class="nc" id="L124">    sendModelUpdate(ChartToJson.serializeTreeMapMode(this.mode));</span>
+<span class="nc" id="L125">  }</span>
+
+  public Double getRatio() {
+<span class="nc" id="L128">    return ratio;</span>
+  }
+
+  public void setRatio(Double ratio) {
+<span class="nc" id="L132">    this.ratio = ratio;</span>
+<span class="nc" id="L133">    sendModelUpdate(ChartToJson.serializeTreeMapRatio(this.ratio));</span>
+<span class="nc" id="L134">  }</span>
+
+  public Boolean getSticky() {
+<span class="nc" id="L137">    return sticky;</span>
+  }
+
+  public void setSticky(Boolean sticky) {
+<span class="nc" id="L141">    this.sticky = sticky;</span>
+<span class="nc" id="L142">    sendModelUpdate(ChartToJson.serializeTreeMapSticky(this.sticky));</span>
+<span class="nc" id="L143">  }</span>
+
+  public Boolean getRound() {
+<span class="nc" id="L146">    return round;</span>
+  }
+
+  public void setRound(Boolean round) {
+<span class="nc" id="L150">    this.round = round;</span>
+<span class="nc" id="L151">    sendModelUpdate(ChartToJson.serializeTreeMapRound(this.round));</span>
+<span class="nc" id="L152">  }</span>
+
+  public ValueAccessor getValueAccessor() {
+<span class="nc" id="L155">    return valueAccessor;</span>
+  }
+
+  public void setValueAccessor(ValueAccessor valueAccessor) {
+<span class="nc" id="L159">    this.valueAccessor = valueAccessor;</span>
+<span class="nc" id="L160">    sendModelUpdate(ChartToJson.serializeTreeMapValueAccessor(this.valueAccessor));</span>
+<span class="nc" id="L161">  }</span>
+
+  public void setColorProvider(final ColorProvider newColorProvider) {
+<span class="nc" id="L164">    colorProvider = newColorProvider;</span>
+<span class="nc" id="L165">  }</span>
+
+  public ColorProvider getColorProvider() {
+<span class="nc" id="L168">    return colorProvider;</span>
+  }
+
+  public IToolTipBuilder getToolTipBuilder() {
+<span class="nc" id="L172">    return toolTipBuilder;</span>
+  }
+
+  public void setToolTipBuilder(IToolTipBuilder toolTipBuilder) {
+<span class="nc" id="L176">    this.toolTipBuilder = toolTipBuilder;</span>
+<span class="nc" id="L177">    sendModelUpdate();</span>
+<span class="nc" id="L178">  }</span>
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L182">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L187">    return VIEW_NAME_VALUE;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

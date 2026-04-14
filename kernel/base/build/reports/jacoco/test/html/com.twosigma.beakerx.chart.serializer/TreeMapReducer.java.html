@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TreeMapReducer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.serializer</a> &gt; <span class="el_source">TreeMapReducer.java</span></div><h1>TreeMapReducer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.chart.serializer;
+
+import net.sf.jtreemap.swing.TreeMapNode;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+
+public class TreeMapReducer {
+
+  private int limit;
+
+<span class="nc" id="L32">  public TreeMapReducer(int limit) {</span>
+<span class="nc" id="L33">    this.limit = limit;</span>
+<span class="nc" id="L34">  }</span>
+
+  public TreeMapNode limitTreeMap(TreeMapNode root) {
+<span class="nc" id="L37">    Queue&lt;TreeLayer&gt; treeLayers = createTreeLayers(root);</span>
+<span class="nc" id="L38">    Map&lt;TreeMapNode, TreeMapNode&gt; mapper = reduceTreeMapChildren(treeLayers);</span>
+<span class="nc" id="L39">    return mapper.get(root);</span>
+  }
+
+  private Queue&lt;TreeLayer&gt; createTreeLayers(TreeMapNode root) {
+<span class="nc" id="L43">    Queue&lt;TreeLayer&gt; treeLayers = new LinkedList&lt;&gt;();</span>
+<span class="nc" id="L44">    TreeLayer treeLayer = new TreeLayer();</span>
+<span class="nc" id="L45">    treeLayer.addNodeLayer(new NodeLayer(root, root.getChildren()));</span>
+<span class="nc" id="L46">    treeLayers.add(treeLayer);</span>
+<span class="nc" id="L47">    createNextTreeLayer(treeLayer, treeLayers);</span>
+<span class="nc" id="L48">    return treeLayers;</span>
+  }
+
+  private void createNextTreeLayer(TreeLayer treeLayer, Queue&lt;TreeLayer&gt; treeLayers) {
+<span class="nc" id="L52">    TreeLayer newTreeLayer = createTreeLayer(treeLayer.getNodeLayers());</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">    if (!newTreeLayer.getNodeLayers().isEmpty()) {</span>
+<span class="nc" id="L54">      treeLayers.add(newTreeLayer);</span>
+<span class="nc" id="L55">      createNextTreeLayer(newTreeLayer, treeLayers);</span>
+    }
+<span class="nc" id="L57">  }</span>
+
+  private TreeLayer createTreeLayer(List&lt;NodeLayer&gt; nodeLayers) {
+<span class="nc" id="L60">    TreeLayer newTreeLayer = new TreeLayer();</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">    for (NodeLayer rtl : nodeLayers) {</span>
+<span class="nc" id="L62">      List&lt;TreeMapNode&gt; children = rtl.getChildren();</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">      if (children != null) {</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        for (TreeMapNode child : children) {</span>
+<span class="nc" id="L65">          NodeLayer nodeLayer = new NodeLayer(child, child.getChildren());</span>
+<span class="nc" id="L66">          newTreeLayer.addNodeLayer(nodeLayer);</span>
+<span class="nc" id="L67">        }</span>
+      }
+<span class="nc" id="L69">    }</span>
+<span class="nc" id="L70">    return newTreeLayer;</span>
+  }
+
+  private Map&lt;TreeMapNode, TreeMapNode&gt; reduceTreeMapChildren(Queue&lt;TreeLayer&gt; treeLayers) {
+<span class="nc" id="L74">    Map&lt;TreeMapNode, TreeMapNode&gt; mapper = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L75">    TreeCounter treeCounter = new TreeCounter();</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">    for (TreeLayer tl : treeLayers) {</span>
+<span class="nc" id="L77">      boolean numberOfNodesChanged = true;</span>
+<span class="nc bnc" id="L78" title="All 4 branches missed.">      while (numberOfNodesChanged &amp;&amp; treeCounter.getCount() &lt;= limit) {</span>
+<span class="nc" id="L79">        numberOfNodesChanged = tl.addChildToNodeLayers(treeCounter, mapper);</span>
+      }
+<span class="nc" id="L81">    }</span>
+<span class="nc" id="L82">    return mapper;</span>
+  }
+
+<span class="nc" id="L85">  private class TreeCounter {</span>
+<span class="nc" id="L86">    private int count = 1;</span>
+
+    public void increase() {
+<span class="nc" id="L89">      this.count++;</span>
+<span class="nc" id="L90">    }</span>
+
+    public int getCount() {
+<span class="nc" id="L93">      return count;</span>
+    }
+  }
+
+
+  private class TreeLayer {
+    private List&lt;NodeLayer&gt; nodeLayers;
+
+<span class="nc" id="L101">    TreeLayer() {</span>
+<span class="nc" id="L102">      this.nodeLayers = new LinkedList&lt;&gt;();</span>
+<span class="nc" id="L103">    }</span>
+
+    List&lt;NodeLayer&gt; getNodeLayers() {
+<span class="nc" id="L106">      return nodeLayers;</span>
+    }
+
+    boolean addChildToNodeLayers(TreeCounter treeCounter, Map&lt;TreeMapNode, TreeMapNode&gt; mapper) {
+<span class="nc" id="L110">      boolean atLeastOneChildAdded = false;</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">      for (NodeLayer nl : getNodeLayers()) {</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">        if (treeCounter.getCount() &lt;= limit) {</span>
+<span class="nc bnc" id="L113" title="All 4 branches missed.">          atLeastOneChildAdded = nl.addChild(treeCounter, mapper) || atLeastOneChildAdded;</span>
+        }
+<span class="nc" id="L115">      }</span>
+<span class="nc" id="L116">      return atLeastOneChildAdded;</span>
+    }
+
+    void addNodeLayer(NodeLayer nodeLayer) {
+<span class="nc" id="L120">      this.nodeLayers.add(nodeLayer);</span>
+<span class="nc" id="L121">    }</span>
+  }
+
+  private class NodeLayer {
+
+    private final Iterator&lt;TreeMapNode&gt; iter;
+    private TreeMapNode node;
+    private List&lt;TreeMapNode&gt; children;
+
+<span class="nc" id="L130">    NodeLayer(TreeMapNode node, List&lt;TreeMapNode&gt; children) {</span>
+<span class="nc" id="L131">      this.node = node;</span>
+<span class="nc" id="L132">      this.children = children;</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">      this.iter = (this.children == null) ? Collections.emptyIterator() : children.iterator();</span>
+<span class="nc" id="L134">    }</span>
+
+    public TreeMapNode getNode() {
+<span class="nc" id="L137">      return node;</span>
+    }
+
+    public List&lt;TreeMapNode&gt; getChildren() {
+<span class="nc" id="L141">      return children;</span>
+    }
+
+    boolean addChild(TreeCounter treeCounter, Map&lt;TreeMapNode, TreeMapNode&gt; mapper) {
+<span class="nc bnc" id="L145" title="All 2 branches missed.">      if (iter.hasNext()) {</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        if (!mapper.containsKey(node)) {</span>
+<span class="nc" id="L147">          TreeMapNode clonedNode = (TreeMapNode) node.clone();</span>
+<span class="nc" id="L148">          mapper.put(node, clonedNode);</span>
+        }
+<span class="nc" id="L150">        TreeMapNode child = iter.next();</span>
+<span class="nc" id="L151">        TreeMapNode clone = (TreeMapNode) child.clone();</span>
+<span class="nc" id="L152">        mapper.get(node).add(clone);</span>
+<span class="nc" id="L153">        mapper.put(child, clone);</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        if (child.isLeaf()){</span>
+<span class="nc" id="L155">          treeCounter.increase();</span>
+        }
+<span class="nc" id="L157">        return true;</span>
+      }
+<span class="nc" id="L159">      return false;</span>
+    }
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

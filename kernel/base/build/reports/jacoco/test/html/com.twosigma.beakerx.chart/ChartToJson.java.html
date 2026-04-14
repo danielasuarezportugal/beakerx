@@ -1,0 +1,544 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChartToJson.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart</a> &gt; <span class="el_source">ChartToJson.java</span></div><h1>ChartToJson.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart;
+
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.CROSSHAIR;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.DOMAIN_AXIS_LABEL;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.LOG_Y;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.OMIT_CHECKBOXES;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.AUTO_ZOOM;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.RANGE_AXES;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.TIMEZONE;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.X_LOWER_MARGIN;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.X_UPPER_MARGIN;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_AUTO_RANGE;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_AUTO_RANGE_INCLUDES_ZERO;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_LABEL;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_LOWER_BOUND;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_LOWER_MARGIN;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_UPPER_BOUND;
+import static com.twosigma.beakerx.chart.serializer.AbstractChartSerializer.Y_UPPER_MARGIN;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.CHART_TITLE;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.CUSTOM_STYLES;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.ELEMENT_STYLES;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.INIT_HEIGHT;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.INIT_WIDTH;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.LEGEND_LAYOUT;
+import static com.twosigma.beakerx.chart.serializer.ChartSerializer.LEGEND_POSITION;
+import static com.twosigma.beakerx.chart.serializer.HeatMapSerializer.COLOR;
+import static com.twosigma.beakerx.chart.serializer.XYChartSerializer.CONSTANT_LINES;
+
+import com.fasterxml.jackson.core.Version;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.twosigma.beakerx.chart.categoryplot.CategoryPlot;
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryArea;
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryBars;
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryGraphics;
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryLines;
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryPoints;
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryStems;
+import com.twosigma.beakerx.chart.heatmap.HeatMap;
+import com.twosigma.beakerx.chart.histogram.Histogram;
+import com.twosigma.beakerx.chart.legend.LegendLayout;
+import com.twosigma.beakerx.chart.legend.LegendPosition;
+import com.twosigma.beakerx.chart.serializer.AreaSerializer;
+import com.twosigma.beakerx.chart.serializer.BarsSerializer;
+import com.twosigma.beakerx.chart.serializer.CategoryAreasSerializer;
+import com.twosigma.beakerx.chart.serializer.CategoryBarsSerializer;
+import com.twosigma.beakerx.chart.serializer.CategoryLinesSerializer;
+import com.twosigma.beakerx.chart.serializer.CategoryPlotSerializer;
+import com.twosigma.beakerx.chart.serializer.CategoryPointsSerializer;
+import com.twosigma.beakerx.chart.serializer.CategoryStemsSerializer;
+import com.twosigma.beakerx.chart.serializer.ColorSerializer;
+import com.twosigma.beakerx.chart.serializer.CombinedPlotSerializer;
+import com.twosigma.beakerx.chart.serializer.ConstantBandSerializer;
+import com.twosigma.beakerx.chart.serializer.ConstantLineSerializer;
+import com.twosigma.beakerx.chart.serializer.CrosshairSerializer;
+import com.twosigma.beakerx.chart.serializer.GradientColorSerializer;
+import com.twosigma.beakerx.chart.serializer.HeatMapSerializer;
+import com.twosigma.beakerx.chart.serializer.HistogramSerializer;
+import com.twosigma.beakerx.chart.serializer.LegendPositionSerializer;
+import com.twosigma.beakerx.chart.serializer.LineSerializer;
+import com.twosigma.beakerx.chart.serializer.PointsSerializer;
+import com.twosigma.beakerx.chart.serializer.RastersSerializer;
+import com.twosigma.beakerx.chart.serializer.StemsSerializer;
+import com.twosigma.beakerx.chart.serializer.TextSerializer;
+import com.twosigma.beakerx.chart.serializer.TreeMapNodeSerializer;
+import com.twosigma.beakerx.chart.serializer.TreeMapSerializer;
+import com.twosigma.beakerx.chart.serializer.XYChartSerializer;
+import com.twosigma.beakerx.chart.serializer.YAxisSerializer;
+import com.twosigma.beakerx.chart.treemap.Mode;
+import com.twosigma.beakerx.chart.treemap.TreeMap;
+import com.twosigma.beakerx.chart.treemap.ValueAccessor;
+import com.twosigma.beakerx.chart.xychart.CombinedPlot;
+import com.twosigma.beakerx.chart.xychart.XYChart;
+import com.twosigma.beakerx.chart.xychart.plotitem.Area;
+import com.twosigma.beakerx.chart.xychart.plotitem.Bars;
+import com.twosigma.beakerx.chart.xychart.plotitem.ConstantBand;
+import com.twosigma.beakerx.chart.xychart.plotitem.ConstantLine;
+import com.twosigma.beakerx.chart.xychart.plotitem.Crosshair;
+import com.twosigma.beakerx.chart.xychart.plotitem.Line;
+import com.twosigma.beakerx.chart.xychart.plotitem.PlotOrientationType;
+import com.twosigma.beakerx.chart.xychart.plotitem.Points;
+import com.twosigma.beakerx.chart.xychart.plotitem.Rasters;
+import com.twosigma.beakerx.chart.xychart.plotitem.Stems;
+import com.twosigma.beakerx.chart.xychart.plotitem.Text;
+import com.twosigma.beakerx.chart.xychart.plotitem.XYGraphics;
+import com.twosigma.beakerx.chart.xychart.plotitem.YAxis;
+import java.util.ArrayList;
+import java.util.Hashtable;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import net.sf.jtreemap.swing.TreeMapNode;
+
+<span class="nc" id="L112">public class ChartToJson {</span>
+
+  private static ObjectMapper mapper;
+<span class="nc" id="L115">  private static Map&lt;Class&lt;?&gt;, JsonSerializer&gt; serializerMap = new Hashtable&lt;&gt;();</span>
+
+  static {
+
+<span class="nc" id="L119">    serializerMap.put(Color.class, new ColorSerializer());</span>
+<span class="nc" id="L120">    serializerMap.put(XYChart.class, new XYChartSerializer());</span>
+<span class="nc" id="L121">    serializerMap.put(CombinedPlot.class, new CombinedPlotSerializer());</span>
+<span class="nc" id="L122">    serializerMap.put(Line.class, new LineSerializer());</span>
+<span class="nc" id="L123">    serializerMap.put(Points.class, new PointsSerializer());</span>
+<span class="nc" id="L124">    serializerMap.put(Bars.class, new BarsSerializer());</span>
+<span class="nc" id="L125">    serializerMap.put(Stems.class, new StemsSerializer());</span>
+<span class="nc" id="L126">    serializerMap.put(Area.class, new AreaSerializer());</span>
+<span class="nc" id="L127">    serializerMap.put(YAxis.class, new YAxisSerializer());</span>
+<span class="nc" id="L128">    serializerMap.put(Crosshair.class, new CrosshairSerializer());</span>
+<span class="nc" id="L129">    serializerMap.put(LegendPosition.class, new LegendPositionSerializer());</span>
+<span class="nc" id="L130">    serializerMap.put(Text.class, new TextSerializer());</span>
+<span class="nc" id="L131">    serializerMap.put(ConstantLine.class, new ConstantLineSerializer());</span>
+<span class="nc" id="L132">    serializerMap.put(ConstantBand.class, new ConstantBandSerializer());</span>
+<span class="nc" id="L133">    serializerMap.put(CategoryArea.class, new CategoryAreasSerializer());</span>
+<span class="nc" id="L134">    serializerMap.put(CategoryBars.class, new CategoryBarsSerializer());</span>
+<span class="nc" id="L135">    serializerMap.put(CategoryStems.class, new CategoryStemsSerializer());</span>
+<span class="nc" id="L136">    serializerMap.put(CategoryPoints.class, new CategoryPointsSerializer());</span>
+<span class="nc" id="L137">    serializerMap.put(CategoryLines.class, new CategoryLinesSerializer());</span>
+<span class="nc" id="L138">    serializerMap.put(CategoryPlot.class, new CategoryPlotSerializer());</span>
+<span class="nc" id="L139">    serializerMap.put(GradientColor.class, new GradientColorSerializer());</span>
+<span class="nc" id="L140">    serializerMap.put(Histogram.class, new HistogramSerializer());</span>
+<span class="nc" id="L141">    serializerMap.put(HeatMap.class, new HeatMapSerializer());</span>
+<span class="nc" id="L142">    serializerMap.put(Rasters.class, new RastersSerializer());</span>
+<span class="nc" id="L143">    serializerMap.put(TreeMap.class, new TreeMapSerializer());</span>
+<span class="nc" id="L144">    serializerMap.put(TreeMapNode.class, new TreeMapNodeSerializer());</span>
+
+<span class="nc" id="L146">    SimpleModule module = new SimpleModule(&quot;ChartSerializer&quot;, new Version(1, 0, 0, null));</span>
+<span class="nc" id="L147">    serializerMap.forEach(module::addSerializer);</span>
+
+<span class="nc" id="L149">    mapper = new ObjectMapper();</span>
+<span class="nc" id="L150">    mapper.registerModule(module);</span>
+<span class="nc" id="L151">  }</span>
+
+  public static Map toJson(Object result) {
+    try {
+<span class="nc" id="L155">      return getMapper().convertValue(result, Map.class);</span>
+<span class="nc" id="L156">    } catch (Exception e) {</span>
+<span class="nc" id="L157">      throw new IllegalStateException(e.getMessage());</span>
+    }
+  }
+
+  private static ObjectMapper getMapper() {
+<span class="nc" id="L162">    return mapper;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeLegendPosition(LegendPosition legendPosition) {
+<span class="nc" id="L166">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L167">    value.put(LEGEND_POSITION, toJson(legendPosition));</span>
+<span class="nc" id="L168">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeLegendLayout(LegendLayout legendLayout) {
+<span class="nc" id="L172">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L173">    value.put(LEGEND_LAYOUT, legendLayout.toString());</span>
+<span class="nc" id="L174">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeCustomStyles(List&lt;String&gt; customStyles) {
+<span class="nc" id="L178">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L179">    value.put(CUSTOM_STYLES, toJsonList(customStyles));</span>
+<span class="nc" id="L180">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeElementStyles(Map&lt;String, String&gt; elementStyles) {
+<span class="nc" id="L184">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L185">    value.put(ELEMENT_STYLES, toJson(elementStyles));</span>
+<span class="nc" id="L186">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeInitHeight(int initHeight) {
+<span class="nc" id="L190">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L191">    value.put(INIT_HEIGHT, initHeight);</span>
+<span class="nc" id="L192">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeInitWidth(int initWidth) {
+<span class="nc" id="L196">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L197">    value.put(INIT_WIDTH, initWidth);</span>
+<span class="nc" id="L198">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeTitle(String title) {
+<span class="nc" id="L202">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L203">    value.put(CHART_TITLE, title);</span>
+<span class="nc" id="L204">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeOmitCheckboxes(boolean omitCheckboxes) {
+<span class="nc" id="L208">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L209">    value.put(OMIT_CHECKBOXES, omitCheckboxes);</span>
+<span class="nc" id="L210">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeAutoZoom(boolean autoZoom) {
+<span class="nc" id="L214">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L215">    value.put(AUTO_ZOOM, autoZoom);</span>
+<span class="nc" id="L216">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeAutoRangeIncludesZero(boolean autoRangeIncludesZero) {
+<span class="nc" id="L220">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L221">    value.put(Y_AUTO_RANGE_INCLUDES_ZERO, autoRangeIncludesZero);</span>
+<span class="nc" id="L222">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeYBound(YAxis yAxis) {
+<span class="nc" id="L226">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L227">    value.put(Y_LOWER_BOUND, yAxis.getLowerBound());</span>
+<span class="nc" id="L228">    value.put(Y_UPPER_BOUND, yAxis.getUpperBound());</span>
+<span class="nc" id="L229">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeXLabel(String title) {
+<span class="nc" id="L233">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L234">    value.put(DOMAIN_AXIS_LABEL, title);</span>
+<span class="nc" id="L235">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeYLabel(String title) {
+<span class="nc" id="L239">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L240">    value.put(Y_LABEL, title);</span>
+<span class="nc" id="L241">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeXLowerMargin(double margin) {
+<span class="nc" id="L245">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L246">    value.put(X_LOWER_MARGIN, margin);</span>
+<span class="nc" id="L247">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeXUpperMargin(double margin) {
+<span class="nc" id="L251">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L252">    value.put(X_UPPER_MARGIN, margin);</span>
+<span class="nc" id="L253">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeAutoRange(Boolean autoRange) {
+<span class="nc" id="L257">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L258">    value.put(Y_AUTO_RANGE, autoRange);</span>
+<span class="nc" id="L259">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeYLowerMargin(Double yLowerMargin) {
+<span class="nc" id="L263">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L264">    value.put(Y_LOWER_MARGIN, yLowerMargin);</span>
+<span class="nc" id="L265">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeUpperMargin(Double upperMargin) {
+<span class="nc" id="L269">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L270">    value.put(Y_UPPER_MARGIN, upperMargin);</span>
+<span class="nc" id="L271">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeCrosshair(Crosshair crosshair) {
+<span class="nc" id="L275">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L276">    value.put(CROSSHAIR, toJson(crosshair));</span>
+<span class="nc" id="L277">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeTimeZone(TimeZone timeZone) {
+<span class="nc" id="L281">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L282">    value.put(TIMEZONE, getMapper().convertValue(timeZone, String.class));</span>
+<span class="nc" id="L283">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeLogY(Boolean logY) {
+<span class="nc" id="L287">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L288">    value.put(LOG_Y, logY);</span>
+<span class="nc" id="L289">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeHistogramLog(Boolean logY) {
+<span class="nc" id="L293">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L294">    value.put(HistogramSerializer.LOG, logY);</span>
+<span class="nc" id="L295">    return value;</span>
+  }
+
+  static Map&lt;Object, Object&gt; serializeYAxes(List&lt;YAxis&gt; yAxes) {
+<span class="nc" id="L299">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L300" title="All 2 branches missed.">    for (YAxis item : yAxes) {</span>
+<span class="nc" id="L301">      result.add(toJson(item));</span>
+<span class="nc" id="L302">    }</span>
+<span class="nc" id="L303">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L304">    value.put(RANGE_AXES, toJsonList(result));</span>
+<span class="nc" id="L305">    return value;</span>
+  }
+
+
+  public static List toJsonList(Object item) {
+<span class="nc" id="L310">    return mapper.convertValue(item, List.class);</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeHeatmapData(Number[][] data) {
+<span class="nc" id="L314">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L315">    value.put(HeatMapSerializer.GRAPHICS_LIST, toJsonList(data));</span>
+<span class="nc" id="L316">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeHeatmapGradientColor(GradientColor data) {
+<span class="nc" id="L320">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L321">    value.put(COLOR, getMapper().convertValue(data, Object.class));</span>
+<span class="nc" id="L322">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeConstantLines(List&lt;ConstantLine&gt; constantLines) {
+<span class="nc" id="L326">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L327" title="All 2 branches missed.">    for (ConstantLine item : constantLines) {</span>
+<span class="nc" id="L328">      result.add(toJson(item));</span>
+<span class="nc" id="L329">    }</span>
+<span class="nc" id="L330">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L331">    value.put(CONSTANT_LINES, toJsonList(result));</span>
+<span class="nc" id="L332">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeXYGraphics(List&lt;XYGraphics&gt; xyGraphics) {
+<span class="nc" id="L336">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L337" title="All 2 branches missed.">    for (XYGraphics item : xyGraphics) {</span>
+<span class="nc" id="L338">      result.add(toJson(item));</span>
+<span class="nc" id="L339">    }</span>
+<span class="nc" id="L340">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L341">    value.put(XYChartSerializer.GRAPHICS_LIST, toJsonList(result));</span>
+<span class="nc" id="L342">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeConstantBands(List&lt;ConstantBand&gt; constantBands) {
+<span class="nc" id="L346">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L347" title="All 2 branches missed.">    for (ConstantBand item : constantBands) {</span>
+<span class="nc" id="L348">      result.add(toJson(item));</span>
+<span class="nc" id="L349">    }</span>
+<span class="nc" id="L350">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L351">    value.put(XYChartSerializer.CONSTANT_BANDS, toJsonList(result));</span>
+<span class="nc" id="L352">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeTexts(List&lt;Text&gt; texts) {
+<span class="nc" id="L356">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L357" title="All 2 branches missed.">    for (Text item : texts) {</span>
+<span class="nc" id="L358">      result.add(toJson(item));</span>
+<span class="nc" id="L359">    }</span>
+<span class="nc" id="L360">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L361">    value.put(XYChartSerializer.TEXTS, toJsonList(result));</span>
+<span class="nc" id="L362">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeRasters(List&lt;Rasters&gt; rasters) {
+<span class="nc" id="L366">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L367" title="All 2 branches missed.">    for (Rasters item : rasters) {</span>
+<span class="nc" id="L368">      result.add(toJson(item));</span>
+<span class="nc" id="L369">    }</span>
+<span class="nc" id="L370">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L371">    value.put(XYChartSerializer.RASTERS, toJsonList(result));</span>
+<span class="nc" id="L372">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeXBound(XYChart xyChart) {
+<span class="nc" id="L376">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L377">    value.put(XYChartSerializer.X_AUTO_RANGE, xyChart.getXAutoRange());</span>
+<span class="nc" id="L378">    value.put(XYChartSerializer.X_LOWER_BOUND, xyChart.getXLowerBound());</span>
+<span class="nc" id="L379">    value.put(XYChartSerializer.X_UPPER_BOUND, xyChart.getXUpperBound());</span>
+<span class="nc" id="L380">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeXAutoRange(boolean xAutoRange) {
+<span class="nc" id="L384">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L385">    value.put(XYChartSerializer.X_AUTO_RANGE, xAutoRange);</span>
+<span class="nc" id="L386">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeLogX(boolean logX) {
+<span class="nc" id="L390">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L391">    value.put(XYChartSerializer.LOG_X, logX);</span>
+<span class="nc" id="L392">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeXLogBase(double xLogBase) {
+<span class="nc" id="L396">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L397">    value.put(XYChartSerializer.X_LOG_BASE, xLogBase);</span>
+<span class="nc" id="L398">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeLodThreshold(Integer lodThreshold) {
+<span class="nc" id="L402">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L403">    value.put(XYChartSerializer.LOD_THRESHOLD, lodThreshold);</span>
+<span class="nc" id="L404">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeXTickLabelsVisible(boolean xtickLabelsVisible) {
+<span class="nc" id="L408">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L409">    value.put(XYChartSerializer.X_TICK_LABELS_VISIBLE, xtickLabelsVisible);</span>
+<span class="nc" id="L410">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeYTickLabelsVisible(boolean ytickLabelsVisible) {
+<span class="nc" id="L414">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L415">    value.put(XYChartSerializer.Y_TICK_LABELS_VISIBLE, ytickLabelsVisible);</span>
+<span class="nc" id="L416">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeDisplayMode(Histogram.DisplayMode displayMode) {
+<span class="nc" id="L420">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L421">    value.put(HistogramSerializer.DISPLAY_MODE, displayMode.toString());</span>
+<span class="nc" id="L422">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeHistogramNames(List&lt;String&gt; names) {
+<span class="nc" id="L426">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L427">    value.put(HistogramSerializer.NAMES, toJsonList(names));</span>
+<span class="nc" id="L428">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeHistogramListData(List&lt;List&lt;Number&gt;&gt; listData) {
+<span class="nc" id="L432">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L433">    value.put(HistogramSerializer.GRAPHICS_LIST, toJsonList(listData));</span>
+<span class="nc" id="L434">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeHistogramData(List&lt;Number&gt; data) {
+<span class="nc" id="L438">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L439">    value.put(HistogramSerializer.GRAPHICS_LIST, toJsonList(data));</span>
+<span class="nc" id="L440">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeColors(List&lt;Color&gt; colors) {
+<span class="nc" id="L444">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L445" title="All 2 branches missed.">    for (Color item : colors) {</span>
+<span class="nc" id="L446">      result.add(getMapper().convertValue(item, String.class));</span>
+<span class="nc" id="L447">    }</span>
+<span class="nc" id="L448">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L449">    value.put(HistogramSerializer.COLORS, result);</span>
+<span class="nc" id="L450">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeColor(Color color) {
+<span class="nc" id="L454">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L455">    value.put(HistogramSerializer.COLOR, getMapper().convertValue(color, String.class));</span>
+<span class="nc" id="L456">    return value;</span>
+  }
+
+
+  public static Map&lt;Object, Object&gt; serializeCumulative(boolean cumulative) {
+<span class="nc" id="L461">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L462">    value.put(HistogramSerializer.CUMULATIVE, cumulative);</span>
+<span class="nc" id="L463">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeNormed(boolean normed) {
+<span class="nc" id="L467">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L468">    value.put(HistogramSerializer.NORMED, normed);</span>
+<span class="nc" id="L469">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeBinCount(int binCount) {
+<span class="nc" id="L473">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L474">    value.put(HistogramSerializer.BIN_COUNT, binCount);</span>
+<span class="nc" id="L475">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeCategoryNames(List&lt;String&gt; categoryNames) {
+<span class="nc" id="L479">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L480">    value.put(CategoryPlotSerializer.CATEGORY_NAMES, categoryNames);</span>
+<span class="nc" id="L481">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeCategoryGraphics(
+      List&lt;CategoryGraphics&gt; categoryGraphics) {
+<span class="nc" id="L486">    List result = new ArrayList();</span>
+<span class="nc bnc" id="L487" title="All 2 branches missed.">    for (CategoryGraphics item : categoryGraphics) {</span>
+<span class="nc" id="L488">      result.add(toJson(item));</span>
+<span class="nc" id="L489">    }</span>
+<span class="nc" id="L490">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L491">    value.put(CategoryPlotSerializer.GRAPHICS_LIST, result);</span>
+<span class="nc" id="L492">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializePlotOrientationType(PlotOrientationType orientation) {
+<span class="nc" id="L496">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L497">    value.put(CategoryPlotSerializer.ORIENTATION, orientation.toString());</span>
+<span class="nc" id="L498">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeCategoryNamesLabelAngle(
+      double categoryNamesLabelAngle) {
+<span class="nc" id="L503">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L504">    value.put(CategoryPlotSerializer.CATEGORY_NAMES_LABEL_ANGLE, categoryNamesLabelAngle);</span>
+<span class="nc" id="L505">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeCategoryMargin(double categoryMargin) {
+<span class="nc" id="L509">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L510">    value.put(CategoryPlotSerializer.CATEGORY_MARGIN, categoryMargin);</span>
+<span class="nc" id="L511">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeTreeMapRound(Boolean round) {
+<span class="nc" id="L515">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L516">    value.put(TreeMapSerializer.ROUND, round);</span>
+<span class="nc" id="L517">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeTreeMapSticky(Boolean sticky) {
+<span class="nc" id="L521">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L522">    value.put(TreeMapSerializer.STICKY, sticky);</span>
+<span class="nc" id="L523">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeTreeMapValueAccessor(ValueAccessor valueAccessor) {
+<span class="nc" id="L527">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L528">    value.put(TreeMapSerializer.VALUE_ACCESSOR, valueAccessor.toString());</span>
+<span class="nc" id="L529">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeTreeMapRatio(Double ratio) {
+<span class="nc" id="L533">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L534">    value.put(TreeMapSerializer.RATIO, ratio);</span>
+<span class="nc" id="L535">    return value;</span>
+  }
+
+  public static Map&lt;Object, Object&gt; serializeTreeMapMode(Mode mode) {
+<span class="nc" id="L539">    Map&lt;Object, Object&gt; value = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L540">    value.put(TreeMapSerializer.MODE, mode.getJsName());</span>
+<span class="nc" id="L541">    return value;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

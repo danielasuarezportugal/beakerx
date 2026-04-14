@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CombinedPlot.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.xychart</a> &gt; <span class="el_source">CombinedPlot.java</span></div><h1>CombinedPlot.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.xychart;
+
+import com.twosigma.beakerx.chart.ChartDetails;
+import com.twosigma.beakerx.chart.ChartToJson;
+import com.twosigma.beakerx.chart.actions.CombinedPlotActionObject;
+import com.twosigma.beakerx.chart.actions.GraphicsActionObject;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static com.twosigma.beakerx.widget.BeakerxPlot.MODEL_NAME_VALUE;
+import static com.twosigma.beakerx.widget.BeakerxPlot.VIEW_NAME_VALUE;
+
+/**
+ * CombinedPlot
+ */
+public class CombinedPlot extends ChartDetails {
+<span class="nc" id="L35">  private int initWidth = 640;</span>
+<span class="nc" id="L36">  private int initHeight = 480;</span>
+  private String title;
+  private String xLabel;
+<span class="nc" id="L39">  private List&lt;XYChart&gt; subplots = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L40">  private List&lt;Integer&gt; weights = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L41">  private boolean xTickLabelsVisible = true;</span>
+<span class="nc" id="L42">  private boolean yTickLabelsVisible = true;</span>
+<span class="nc" id="L43">  private boolean autoZoom = false;</span>
+
+  public CombinedPlot() {
+<span class="nc" id="L46">    super();</span>
+<span class="nc" id="L47">    openComm();</span>
+<span class="nc" id="L48">  }</span>
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L52">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L57">    return VIEW_NAME_VALUE;</span>
+  }
+
+  public CombinedPlot setInitWidth(int w) {
+<span class="nc" id="L61">    this.initWidth = w;</span>
+<span class="nc" id="L62">    return this;</span>
+  }
+
+  public Integer getInitWidth() {
+<span class="nc" id="L66">    return this.initWidth;</span>
+  }
+
+  public CombinedPlot setInitHeight(int h) {
+<span class="nc" id="L70">    this.initHeight = h;</span>
+<span class="nc" id="L71">    return this;</span>
+  }
+
+  public Integer getInitHeight() {
+<span class="nc" id="L75">    return this.initHeight;</span>
+  }
+
+  public CombinedPlot setTitle(String title) {
+<span class="nc" id="L79">    this.title = title;</span>
+<span class="nc" id="L80">    return this;</span>
+  }
+
+  public String getTitle() {
+<span class="nc" id="L84">    return this.title;</span>
+  }
+
+  public CombinedPlot setXLabel(String xLabel) {
+<span class="nc" id="L88">    this.xLabel = xLabel;</span>
+<span class="nc" id="L89">    return this;</span>
+  }
+
+  public CombinedPlot setxLabel(String xLabel) {
+<span class="nc" id="L93">    this.xLabel = xLabel;</span>
+<span class="nc" id="L94">    return this;</span>
+  }
+
+  public String getXLabel() {
+<span class="nc" id="L98">    return this.xLabel;</span>
+  }
+
+  public String getxLabel() {
+<span class="nc" id="L102">    return getXLabel();</span>
+  }
+
+  public CombinedPlot add(XYChart plot, int weight) {
+<span class="nc" id="L106">    this.subplots.add(plot);</span>
+<span class="nc" id="L107">    this.weights.add(weight);</span>
+<span class="nc" id="L108">    sendModel();</span>
+<span class="nc" id="L109">    return this;</span>
+  }
+
+  public CombinedPlot add(XYChart plot) {
+<span class="nc" id="L113">    this.subplots.add(plot);</span>
+<span class="nc" id="L114">    this.weights.add(1);</span>
+<span class="nc" id="L115">    return this;</span>
+  }
+
+  public CombinedPlot leftShift(Object obj) {
+<span class="nc bnc" id="L119" title="All 2 branches missed.">    if (obj instanceof XYChart) {</span>
+<span class="nc" id="L120">      this.add((XYChart) obj, 1);</span>
+<span class="nc bnc" id="L121" title="All 4 branches missed.">    } else if (obj instanceof List &amp;&amp; ((List) obj).size() == 2) {</span>
+<span class="nc" id="L122">      List list = (List) obj;</span>
+<span class="nc" id="L123">      XYChart plot = (XYChart) list.get(0);</span>
+<span class="nc" id="L124">      int weight = ((Number) list.get(1)).intValue();</span>
+<span class="nc" id="L125">      this.add(plot, weight);</span>
+<span class="nc" id="L126">    } else {</span>
+<span class="nc" id="L127">      throw new IllegalArgumentException(</span>
+              &quot;leftShift takes XYChart or List that hold a XYChart and weight&quot;);
+    }
+<span class="nc" id="L130">    return this;</span>
+  }
+
+  public List&lt;XYChart&gt; getSubplots() {
+<span class="nc" id="L134">    return this.subplots;</span>
+  }
+
+  public List&lt;Integer&gt; getWeights() {
+<span class="nc" id="L138">    return this.weights;</span>
+  }
+
+  public boolean isyTickLabelsVisible() {
+<span class="nc" id="L142">    return yTickLabelsVisible;</span>
+  }
+
+  public boolean isYTickLabelsVisible() {
+<span class="nc" id="L146">    return isyTickLabelsVisible();</span>
+  }
+
+  public void setyTickLabelsVisible(boolean yTickLabelsVisible) {
+<span class="nc" id="L150">    this.yTickLabelsVisible = yTickLabelsVisible;</span>
+<span class="nc" id="L151">  }</span>
+
+  public void setYTickLabelsVisible(boolean yTickLabelsVisible) {
+<span class="nc" id="L154">    setyTickLabelsVisible(yTickLabelsVisible);</span>
+<span class="nc" id="L155">  }</span>
+
+  public boolean isxTickLabelsVisible() {
+<span class="nc" id="L158">    return xTickLabelsVisible;</span>
+  }
+
+  public boolean isXTickLabelsVisible() {
+<span class="nc" id="L162">    return isxTickLabelsVisible();</span>
+  }
+
+  public void setxTickLabelsVisible(boolean xTickLabelsVisible) {
+<span class="nc" id="L166">    this.xTickLabelsVisible = xTickLabelsVisible;</span>
+<span class="nc" id="L167">  }</span>
+
+  public void setXTickLabelsVisible(boolean xTickLabelsVisible) {
+<span class="nc" id="L170">    setxTickLabelsVisible(xTickLabelsVisible);</span>
+<span class="nc" id="L171">  }</span>
+
+  public boolean getAutoZoom() {
+<span class="nc" id="L174">    return this.autoZoom;</span>
+  }
+
+  public CombinedPlot setAutoZoom(boolean autoZoom) {
+<span class="nc" id="L178">    this.autoZoom = autoZoom;</span>
+<span class="nc" id="L179">    return this;</span>
+  }
+
+  @Override
+  protected void updateDetails(GraphicsActionObject info) {
+<span class="nc" id="L184">    CombinedPlotActionObject combinedPlotActionObject = (CombinedPlotActionObject) info;</span>
+<span class="nc" id="L185">    XYChart xyChart = getSubplots().get(combinedPlotActionObject.getSubplotIndex());</span>
+<span class="nc" id="L186">    xyChart.setDetails(info);</span>
+<span class="nc" id="L187">  }</span>
+
+  @Override
+  protected Map serializeToJsonObject() {
+<span class="nc" id="L191">    return ChartToJson.toJson(this);</span>
+  }
+
+  @Override
+  protected Map serializeToJsonObject(Object item) {
+<span class="nc" id="L196">    return ChartToJson.toJson(item);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

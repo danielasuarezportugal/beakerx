@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MagicCommandOutputFoldout.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.magic.command.outcome</a> &gt; <span class="el_source">MagicCommandOutputFoldout.java</span></div><h1>MagicCommandOutputFoldout.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.magic.command.outcome;
+
+import com.twosigma.beakerx.TryResult;
+import com.twosigma.beakerx.jvm.object.SimpleEvaluationObject;
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.kernel.msg.MessageCreator;
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.mimetype.MIMEContainer;
+import com.twosigma.beakerx.widget.BxHTML;
+import com.twosigma.beakerx.widget.Foldout;
+import com.twosigma.beakerx.widget.Label;
+
+import java.util.Optional;
+
+import static com.twosigma.beakerx.util.Preconditions.checkNotNull;
+
+public class MagicCommandOutputFoldout implements MagicCommandOutcomeItem {
+
+  private final MIMEContainer mineContainer;
+  private MagicCommandOutput.Status status;
+  private String header;
+
+<span class="nc" id="L38">  public MagicCommandOutputFoldout(MagicCommandOutput.Status status, String text, String header) {</span>
+<span class="nc" id="L39">    this.mineContainer = MIMEContainer.HTML(checkNotNull(text));</span>
+<span class="nc" id="L40">    this.status = checkNotNull(status);</span>
+<span class="nc" id="L41">    this.header = header;</span>
+<span class="nc" id="L42">  }</span>
+
+  @Override
+  public Optional&lt;MIMEContainer&gt; getMIMEContainer() {
+<span class="nc" id="L46">    return Optional.of(this.mineContainer);</span>
+  }
+
+  @Override
+  public Status getStatus() {
+<span class="nc" id="L51">    return this.status;</span>
+  }
+
+  @Override
+  public TryResult getResult() {
+<span class="nc" id="L56">    return null;</span>
+  }
+
+  @Override
+  public SimpleEvaluationObject getSimpleEvaluationObject() {
+<span class="nc" id="L61">    return null;</span>
+  }
+
+  @Override
+  public void sendRepliesWithStatus(KernelFunctionality kernel, Message message, int executionCount) {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">    if (getStatus().equals(MagicCommandOutcomeItem.Status.OK)) {</span>
+<span class="nc" id="L67">      sendHTML(message);</span>
+<span class="nc" id="L68">      kernel.send(MessageCreator.buildReplyWithOkStatus(message, executionCount));</span>
+    } else {
+<span class="nc" id="L70">      sendHTML(message);</span>
+<span class="nc" id="L71">      kernel.send(MessageCreator.buildReplyWithErrorStatus(message, executionCount));</span>
+    }
+<span class="nc" id="L73">  }</span>
+
+  private void sendHTML(Message message) {
+<span class="nc" id="L76">    Foldout.FoldoutOption foldoutOption = new Foldout.FoldoutOption();</span>
+<span class="nc" id="L77">    foldoutOption.headerLabel = this.header;</span>
+<span class="nc" id="L78">    Foldout value = new Foldout(message, foldoutOption);</span>
+<span class="nc" id="L79">    BxHTML content = new BxHTML(message);</span>
+<span class="nc" id="L80">    content.setValue(getMIMEContainer().get().getData());</span>
+<span class="nc" id="L81">    value.add(content);</span>
+<span class="nc" id="L82">    value.display();</span>
+<span class="nc" id="L83">  }</span>
+
+  @Override
+  public void sendMagicCommandOutcome(KernelFunctionality kernel, Message message, int executionCount) {
+<span class="nc" id="L87">    sendHTML(message);</span>
+<span class="nc" id="L88">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

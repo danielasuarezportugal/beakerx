@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Histogram.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.histogram</a> &gt; <span class="el_source">Histogram.java</span></div><h1>Histogram.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.histogram;
+
+import com.twosigma.beakerx.chart.AbstractChart;
+import com.twosigma.beakerx.chart.ChartToJson;
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.chart.ListColorConverter;
+
+import java.util.List;
+
+import static com.twosigma.beakerx.widget.BeakerxPlot.MODEL_NAME_VALUE;
+import static com.twosigma.beakerx.widget.BeakerxPlot.VIEW_NAME_VALUE;
+
+public class Histogram extends AbstractChart {
+
+  public static final int ROWS_LIMIT = 1_000_000;
+  public static final int NUMBER_OF_POINTS_TO_DISPLAY = 10_000;
+
+<span class="nc" id="L34">  public enum DisplayMode {</span>
+<span class="nc" id="L35">    OVERLAP,</span>
+<span class="nc" id="L36">    STACK,</span>
+<span class="nc" id="L37">    SIDE_BY_SIDE</span>
+  }
+
+  private Integer rangeMin;
+  private Integer rangeMax;
+<span class="nc" id="L42">  private int binCount = 10;</span>
+  private boolean rightClose;
+  private boolean cumulative;
+  private boolean normed;
+  protected Color baseColor;
+  private List&lt;Color&gt; colors;
+  private List&lt;Number&gt; data;
+  private List&lt;List&lt;Number&gt;&gt; listData;
+  private List&lt;String&gt; names;
+
+<span class="nc" id="L52">  private DisplayMode displayMode = DisplayMode.OVERLAP;</span>
+
+  public Histogram() {
+<span class="nc" id="L55">    super();</span>
+<span class="nc" id="L56">    openComm();</span>
+<span class="nc" id="L57">  }</span>
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L61">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L66">    return VIEW_NAME_VALUE;</span>
+  }
+
+  public Integer getRangeMin() {
+<span class="nc" id="L70">    return rangeMin;</span>
+  }
+
+  public void setRangeMin(Integer rangeMin) {
+<span class="nc" id="L74">    this.rangeMin = rangeMin;</span>
+<span class="nc" id="L75">  }</span>
+
+  public Integer getRangeMax() {
+<span class="nc" id="L78">    return rangeMax;</span>
+  }
+
+  public void setRangeMax(Integer rangeMax) {
+<span class="nc" id="L82">    this.rangeMax = rangeMax;</span>
+<span class="nc" id="L83">  }</span>
+
+  public int getBinCount() {
+<span class="nc" id="L86">    return binCount;</span>
+  }
+
+  public void setBinCount(int binCount) {
+<span class="nc" id="L90">    this.binCount = binCount;</span>
+<span class="nc" id="L91">    sendModelUpdate(ChartToJson.serializeBinCount(this.binCount));</span>
+<span class="nc" id="L92">  }</span>
+
+  public boolean getRightClose() {
+<span class="nc" id="L95">    return rightClose;</span>
+  }
+
+  public void setRightClose(boolean rightClose) {
+<span class="nc" id="L99">    this.rightClose = rightClose;</span>
+<span class="nc" id="L100">  }</span>
+
+  public boolean getCumulative() {
+<span class="nc" id="L103">    return cumulative;</span>
+  }
+
+  public void setCumulative(boolean cumulative) {
+<span class="nc" id="L107">    this.cumulative = cumulative;</span>
+<span class="nc" id="L108">    sendModelUpdate(ChartToJson.serializeCumulative(this.cumulative));</span>
+<span class="nc" id="L109">  }</span>
+
+  public boolean getNormed() {
+<span class="nc" id="L112">    return normed;</span>
+  }
+
+  public void setNormed(boolean normed) {
+<span class="nc" id="L116">    this.normed = normed;</span>
+<span class="nc" id="L117">    sendModelUpdate(ChartToJson.serializeNormed(this.normed));</span>
+<span class="nc" id="L118">  }</span>
+
+  public DisplayMode getDisplayMode() {
+<span class="nc" id="L121">    return displayMode;</span>
+  }
+
+  public void setDisplayMode(DisplayMode displayMode) {
+<span class="nc" id="L125">    this.displayMode = displayMode;</span>
+<span class="nc" id="L126">    sendModelUpdate(ChartToJson.serializeDisplayMode(this.displayMode));</span>
+<span class="nc" id="L127">  }</span>
+
+  public boolean getLog() {
+<span class="nc" id="L130">    return getLogY();</span>
+  }
+
+  public void setLog(boolean log) {
+<span class="nc" id="L134">    setLogY(log);</span>
+<span class="nc" id="L135">  }</span>
+
+  @Override
+  public AbstractChart setLogY(boolean logY) {
+<span class="nc" id="L139">    this.yAxis.setLog(logY);</span>
+<span class="nc" id="L140">    sendModelUpdate(ChartToJson.serializeHistogramLog(this.yAxis.getLog()));</span>
+<span class="nc" id="L141">    return this;</span>
+  }
+
+  public void setColor(Color color) {
+<span class="nc" id="L145">    this.baseColor = color;</span>
+<span class="nc" id="L146">    sendModelUpdate(ChartToJson.serializeColor(this.baseColor));</span>
+<span class="nc" id="L147">  }</span>
+
+  public void setColor(java.awt.Color color) {
+<span class="nc" id="L150">    setColor(new Color(color));</span>
+<span class="nc" id="L151">  }</span>
+
+  public void setColor(List&lt;Object&gt; colorList) {
+<span class="nc" id="L154">    setColors(colorList);</span>
+<span class="nc" id="L155">  }</span>
+
+  private void setColors(List&lt;Object&gt; colorList) {
+<span class="nc bnc" id="L158" title="All 2 branches missed.">    if (colorList != null) {</span>
+<span class="nc" id="L159">      this.colors = ListColorConverter.convert(colorList);</span>
+<span class="nc" id="L160">      sendModelUpdate(ChartToJson.serializeColors(this.colors));</span>
+    } else {
+<span class="nc" id="L162">      this.colors = null;</span>
+    }
+<span class="nc" id="L164">  }</span>
+
+  public List&lt;Color&gt; getColors() {
+<span class="nc" id="L167">    return this.colors;</span>
+  }
+
+  public Color getColor() {
+<span class="nc" id="L171">    return this.baseColor;</span>
+  }
+
+  @SuppressWarnings(&quot;unchecked&quot;)
+  public void setData(List&lt;?&gt; data) {
+<span class="nc bnc" id="L176" title="All 2 branches missed.">    if (data.size() &gt; 0) {</span>
+      try {
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if (data.get(0) instanceof List) {</span>
+<span class="nc" id="L179">          this.listData = (List&lt;List&lt;Number&gt;&gt;) data;</span>
+<span class="nc" id="L180">          sendModelUpdate(ChartToJson.serializeHistogramListData(this.listData));</span>
+        } else {
+<span class="nc" id="L182">          this.data = (List&lt;Number&gt;) data;</span>
+<span class="nc" id="L183">          sendModelUpdate(ChartToJson.serializeHistogramData(this.data));</span>
+        }
+<span class="nc" id="L185">      } catch (Throwable x) {</span>
+<span class="nc" id="L186">        throw new IllegalArgumentException(</span>
+                &quot;setData takes List of Number or List of List of Number&quot;);
+<span class="nc" id="L188">      }</span>
+    }
+<span class="nc" id="L190">  }</span>
+
+  public List&lt;Number&gt; getData() {
+<span class="nc" id="L193">    return data;</span>
+  }
+
+  public List&lt;List&lt;Number&gt;&gt; getListData() {
+<span class="nc" id="L197">    return listData;</span>
+  }
+
+  public List&lt;String&gt; getNames() {
+<span class="nc" id="L201">    return names;</span>
+  }
+
+  public void setNames(List&lt;String&gt; names) {
+<span class="nc" id="L205">    this.names = names;</span>
+<span class="nc" id="L206">    sendModelUpdate(ChartToJson.serializeHistogramNames(this.names));</span>
+<span class="nc" id="L207">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CSV.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.fileloader</a> &gt; <span class="el_source">CSV.java</span></div><h1>CSV.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.fileloader;
+
+import com.opencsv.CSVReader;
+import org.apache.commons.lang3.math.NumberUtils;
+
+import java.io.FileReader;
+import java.io.IOException;
+import java.math.BigInteger;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+<span class="nc" id="L34">public class CSV {</span>
+
+<span class="nc" id="L36">  public static String TIME_COLUMN = &quot;time&quot;;</span>
+
+  public class CSVIterator implements Iterator&lt;Map&lt;String, Object&gt;&gt;, AutoCloseable {
+    private CSVReader reader;
+    private String[] header;
+    private Iterator&lt;String[]&gt; rows;
+
+    public CSVIterator(String fileName) throws IOException {
+<span class="nc" id="L44">      this(new CSVReader(new FileReader(fileName)));</span>
+<span class="nc" id="L45">    }</span>
+
+<span class="nc" id="L47">    CSVIterator(CSVReader csvReader) {</span>
+<span class="nc" id="L48">      reader = csvReader;</span>
+<span class="nc" id="L49">      rows = reader.iterator();</span>
+<span class="nc" id="L50">      header = rows.next();</span>
+<span class="nc" id="L51">    }</span>
+
+    @Override
+    public boolean hasNext() {
+<span class="nc" id="L55">      return rows.hasNext();</span>
+    }
+
+    @Override
+    public Map&lt;String, Object&gt; next() {
+<span class="nc bnc" id="L60" title="All 2 branches missed.">      if (!hasNext()) return null;</span>
+      else {
+<span class="nc" id="L62">        String[] row = rows.next();</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        if (rowIsEmpty(row, header)) {</span>
+<span class="nc" id="L64">          return null;</span>
+        }
+<span class="nc" id="L66">        Map&lt;String, Object&gt; entry = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L67">        int index = 0;</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        for (String hc : header) {</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">          if (hc.equals(TIME_COLUMN)) {</span>
+<span class="nc" id="L70">            entry.put(hc, convertDate(row[index++]));</span>
+          } else {
+<span class="nc" id="L72">            entry.put(hc, convertToNumber(row[index++]));</span>
+          }
+        }
+<span class="nc" id="L75">        return entry;</span>
+      }
+    }
+
+    private boolean rowIsEmpty(String[] row, String[] header) {
+<span class="nc bnc" id="L80" title="All 6 branches missed.">      return (header.length &gt; row.length) &amp;&amp; row.length == 1 &amp;&amp; row[0].isEmpty();</span>
+    }
+
+    @Override
+    public void close() throws Exception {
+<span class="nc" id="L85">      reader.close();</span>
+<span class="nc" id="L86">    }</span>
+  }
+
+  public List&lt;Map&lt;String, Object&gt;&gt; read(String fileName) throws IOException {
+<span class="nc" id="L90">    List&lt;Map&lt;String, Object&gt;&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L91">    CSVIterator iterator = new CSVIterator(fileName);</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">    while (iterator.hasNext()) {</span>
+<span class="nc" id="L93">      Map&lt;String, Object&gt; next = iterator.next();</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">      if (next!=null){</span>
+<span class="nc" id="L95">        result.add(next);</span>
+      }
+<span class="nc" id="L97">    }</span>
+<span class="nc" id="L98">    return result;</span>
+  }
+
+  public Iterable&lt;Map&lt;String, Object&gt;&gt; readIterable(String fileName) throws IOException {
+<span class="nc" id="L102">    CSVReader reader = new CSVReader(new FileReader(fileName));</span>
+<span class="nc" id="L103">    return () -&gt; new CSVIterator(reader);</span>
+  }
+
+  private Object convertToNumber(Object value) {
+<span class="nc bnc" id="L107" title="All 4 branches missed.">    if (value instanceof String &amp;&amp; NumberUtils.isCreatable((String) value)) {</span>
+      try {
+<span class="nc" id="L109">        return Integer.parseInt((String) value);</span>
+<span class="nc" id="L110">      } catch (Exception ignored) {</span>
+      }
+      try {
+<span class="nc" id="L113">        return new BigInteger((String) value);</span>
+<span class="nc" id="L114">      } catch (Exception ignored) {</span>
+      }
+<span class="nc" id="L116">      return Double.parseDouble((String) value);</span>
+    }
+<span class="nc" id="L118">    return value;</span>
+  }
+
+  private Object convertDate(Object x) {
+<span class="nc bnc" id="L122" title="All 2 branches missed.">    if (x instanceof Number) {</span>
+<span class="nc" id="L123">      return x;</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">    } else if (x instanceof Date) {</span>
+<span class="nc" id="L125">      Date date = (Date) x;</span>
+<span class="nc" id="L126">      return date;</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">    } else if (x instanceof String) {</span>
+<span class="nc" id="L128">      return parseToDate((String) x);</span>
+    } else {
+<span class="nc" id="L130">      throw new IllegalArgumentException(&quot;time column accepts numbers or java.util.Date objects or String date in a following format yyyy-MM-dd&quot;);</span>
+    }
+  }
+
+  private Object parseToDate(String x) {
+<span class="nc" id="L135">    Date inputDate = getDateWithTimezone(x);</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">    if (inputDate == null) {</span>
+      try {
+<span class="nc" id="L138">        inputDate = new SimpleDateFormat(&quot;yyyy-MM-dd&quot;).parse(x);</span>
+<span class="nc" id="L139">      } catch (ParseException e) {</span>
+<span class="nc" id="L140">        throw new IllegalArgumentException(&quot;time column accepts String date in a following format yyyy-MM-dd&quot;);</span>
+<span class="nc" id="L141">      }</span>
+    }
+<span class="nc" id="L143">    return inputDate;</span>
+  }
+
+  private Date getDateWithTimezone(String x) {
+<span class="nc" id="L147">    Date inputDate = null;</span>
+    try {
+<span class="nc" id="L149">      inputDate = new SimpleDateFormat(&quot;yyyy-MM-dd HH:mm:ss.SSS Z&quot;).parse(x);</span>
+<span class="nc" id="L150">    } catch (ParseException e) {</span>
+<span class="nc" id="L151">    }</span>
+<span class="nc" id="L152">    return inputDate;</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

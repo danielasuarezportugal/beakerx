@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>XYStacker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.xychart.plotitem</a> &gt; <span class="el_source">XYStacker.java</span></div><h1>XYStacker.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.chart.xychart.plotitem;
+
+
+import java.util.*;
+
+<span class="nc" id="L21">public class XYStacker {</span>
+
+  public static List&lt;BasedXYGraphics&gt; stack(List&lt;BasedXYGraphics&gt; graphicsList) {
+<span class="fc" id="L24">    return transformGraphicsList(graphicsList);</span>
+  }
+
+  private static List&lt;BasedXYGraphics&gt; transformGraphicsList(List&lt;BasedXYGraphics&gt; graphicsList) {
+<span class="fc bfc" id="L28" title="All 4 branches covered.">    if (graphicsList.isEmpty() || graphicsList.size() == 1){</span>
+<span class="fc" id="L29">      return graphicsList;</span>
+    } else {
+<span class="fc" id="L31">      BasedXYGraphics graphicsWithMaxElements = Collections.max(graphicsList, new Comparator&lt;BasedXYGraphics&gt;() {</span>
+        @Override
+        public int compare(BasedXYGraphics o1, BasedXYGraphics o2) {
+<span class="fc" id="L34">          return o1.getY().size() - o2.getY().size();</span>
+        }
+      });
+<span class="fc" id="L37">      List&lt;BasedXYGraphics&gt; stackedList = new ArrayList&lt;BasedXYGraphics&gt;(graphicsList.size());</span>
+<span class="fc" id="L38">      padYs(graphicsList.get(0), graphicsWithMaxElements);</span>
+<span class="fc" id="L39">      stackedList.add(graphicsList.get(0));</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">      for (int gIndex = 1; gIndex &lt; graphicsList.size(); gIndex++) {</span>
+<span class="fc" id="L41">        BasedXYGraphics current = graphicsList.get(gIndex);</span>
+<span class="fc" id="L42">        padYs(current, graphicsWithMaxElements);</span>
+<span class="fc" id="L43">        BasedXYGraphics previous = graphicsList.get(gIndex - 1);</span>
+<span class="fc" id="L44">        List&lt;Number&gt; currentYs = current.getY();</span>
+<span class="fc" id="L45">        List&lt;Number&gt; previousYs = previous.getY();</span>
+
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (int yIndex = 0; yIndex &lt; currentYs.size(); yIndex++) {</span>
+<span class="fc" id="L48">          currentYs.set(yIndex, currentYs.get(yIndex).doubleValue() + previousYs.get(yIndex).doubleValue());</span>
+        }
+<span class="fc" id="L50">        current.setBase(previousYs);</span>
+<span class="fc" id="L51">        stackedList.add(current);</span>
+      }
+<span class="fc" id="L53">      return stackedList;</span>
+    }
+  }
+
+  private static void padYs(BasedXYGraphics graphics, BasedXYGraphics graphicsWithMaxElements) {
+<span class="fc" id="L58">    int maxSize = graphicsWithMaxElements.getY().size();</span>
+<span class="fc" id="L59">    int currentSize = graphics.getY().size();</span>
+<span class="fc" id="L60">    int diff = maxSize - currentSize;</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">    if (diff &gt; 0) {</span>
+<span class="fc" id="L62">      Number[] ys = new Number[diff];</span>
+<span class="fc" id="L63">      Arrays.fill(ys, graphics.getY().get(currentSize - 1));</span>
+<span class="fc" id="L64">      graphics.getY().addAll(Arrays.asList(ys));</span>
+<span class="fc" id="L65">      List&lt;Number&gt; xs = graphics.getX();</span>
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">      if (xs != null &amp;&amp; xs.size() != maxSize) {</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (graphicsWithMaxElements.getX() != null) {</span>
+<span class="nc" id="L68">          xs.addAll(graphicsWithMaxElements.getX().subList(currentSize, maxSize));</span>
+        } else {
+<span class="nc" id="L70">          Number lastX = xs.get(currentSize - 1);</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">          for (int i = 0; i &lt; diff; ++i) {</span>
+<span class="nc" id="L72">            xs.add(lastX.doubleValue() + i);</span>
+          }
+        }
+      }
+    }
+<span class="fc" id="L77">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

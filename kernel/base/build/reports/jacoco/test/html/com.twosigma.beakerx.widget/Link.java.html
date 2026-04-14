@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Link.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">Link.java</span></div><h1>Link.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import java.io.Serializable;
+import java.util.HashMap;
+
+/**
+ * 
+ * Link Widget
+ *   source: a (Widget, 'trait_name') tuple for the source trait
+ *   target: a (Widget, 'trait_name') tuple that should be updated
+ * 
+ * @author konst
+ *
+ */
+public class Link extends Widget {
+  
+  public static final String IPY_MODEL = &quot;IPY_MODEL_&quot;;
+  public static final String TARGET = &quot;target&quot;;
+  public static final String SOURCE = &quot;source&quot;;
+  public static final String MODEL_NAME_VALUE = &quot;LinkModel&quot;;
+  
+  private Widget source;
+  private String source_key;
+  private Widget target;
+  private String target_key;
+
+
+  public Link(Widget source, String source_key, Widget target, String target_key) {
+<span class="nc" id="L44">    super();</span>
+<span class="nc" id="L45">    this.source = source;</span>
+<span class="nc" id="L46">    this.source_key = source_key;</span>
+<span class="nc" id="L47">    this.target = target;</span>
+<span class="nc" id="L48">    this.target_key = target_key;</span>
+<span class="nc" id="L49">    openComm();</span>
+<span class="nc" id="L50">  }</span>
+
+  
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L55">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L60">    return null;</span>
+  }
+  
+
+  @Override
+  protected void addValueChangeMsgCallback() {
+<span class="nc" id="L66">  }</span>
+
+  @Override
+  protected HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content) {
+<span class="nc" id="L70">    String [] target = { IPY_MODEL + this.target.getComm().getCommId(), target_key};</span>
+<span class="nc" id="L71">    content.put(TARGET, target);</span>
+<span class="nc" id="L72">    String [] source = { IPY_MODEL + this.source.getComm().getCommId(), source_key};</span>
+<span class="nc" id="L73">    content.put(SOURCE, source);</span>
+<span class="nc" id="L74">    return content;</span>
+  }
+
+  public void unlink(){
+<span class="nc" id="L78">    this.getComm().close();</span>
+<span class="nc" id="L79">  }</span>
+  
+  /**
+   * Link two widget attributes on the frontend so they remain in sync.
+   * The link is created in the front-end and does not rely on a roundtrip
+   * to the backend.
+   *
+   * @param source Widget
+   * @param source_key trait_name
+   * @param target Widget
+   * @param target_key trait_name
+   * @return new Link(source, source_key, target, target_key)
+   */
+  public static Link jslink(Widget source, String source_key, Widget target, String target_key){
+<span class="nc" id="L93">    return new Link(source, source_key, target, target_key);</span>
+  }
+  
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

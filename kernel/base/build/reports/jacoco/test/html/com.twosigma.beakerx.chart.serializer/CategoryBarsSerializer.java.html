@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CategoryBarsSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.serializer</a> &gt; <span class="el_source">CategoryBarsSerializer.java</span></div><h1>CategoryBarsSerializer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.serializer;
+
+import com.twosigma.beakerx.chart.categoryplot.plotitem.CategoryBars;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+import java.io.IOException;
+
+<span class="nc" id="L26">public class CategoryBarsSerializer extends CategoryGraphicsSerializer&lt;CategoryBars&gt; {</span>
+
+  @Override
+  public void serialize(CategoryBars categoryBars,
+                        JsonGenerator jgen,
+                        SerializerProvider provider) throws
+                                                     IOException,
+                                                     JsonProcessingException {
+<span class="nc" id="L34">    jgen.writeStartObject();</span>
+
+<span class="nc" id="L36">    super.serialize(categoryBars, jgen, provider);</span>
+
+<span class="nc bnc" id="L38" title="All 2 branches missed.">    if (categoryBars.getBases() != null) {</span>
+<span class="nc" id="L39">      jgen.writeObjectField(&quot;bases&quot;, categoryBars.getBases());</span>
+    } else {
+<span class="nc" id="L41">      jgen.writeObjectField(&quot;base&quot;, categoryBars.getBase());</span>
+    }
+<span class="nc bnc" id="L43" title="All 2 branches missed.">    if (categoryBars.getWidths() != null) {</span>
+<span class="nc" id="L44">      jgen.writeObjectField(&quot;widths&quot;, categoryBars.getWidths());</span>
+    } else {
+<span class="nc" id="L46">      jgen.writeObjectField(&quot;width&quot;, categoryBars.getWidth());</span>
+    }
+<span class="nc bnc" id="L48" title="All 2 branches missed.">    if (categoryBars.getOutlineColors() != null) {</span>
+<span class="nc" id="L49">      jgen.writeObjectField(&quot;outline_colors&quot;, categoryBars.getOutlineColors());</span>
+    } else {
+<span class="nc" id="L51">      jgen.writeObjectField(&quot;outline_color&quot;, categoryBars.getOutlineColor());</span>
+    }
+<span class="nc bnc" id="L53" title="All 2 branches missed.">    if (categoryBars.getFills() != null) {</span>
+<span class="nc" id="L54">      jgen.writeObjectField(&quot;fills&quot;, categoryBars.getFills());</span>
+    } else {
+<span class="nc" id="L56">      jgen.writeObjectField(&quot;fill&quot;, categoryBars.getFill());</span>
+    }
+<span class="nc bnc" id="L58" title="All 2 branches missed.">    if (categoryBars.getDrawOutlines() != null) {</span>
+<span class="nc" id="L59">      jgen.writeObjectField(&quot;outlines&quot;, categoryBars.getDrawOutlines());</span>
+    } else {
+<span class="nc" id="L61">      jgen.writeObjectField(&quot;outline&quot;, categoryBars.getDrawOutline());</span>
+    }
+
+<span class="nc" id="L64">    jgen.writeObjectField(&quot;labelPosition&quot;, categoryBars.getLabelPosition());</span>
+
+<span class="nc" id="L66">    jgen.writeEndObject();</span>
+<span class="nc" id="L67">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

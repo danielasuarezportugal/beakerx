@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HistogramSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.serializer</a> &gt; <span class="el_source">HistogramSerializer.java</span></div><h1>HistogramSerializer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.chart.serializer;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.twosigma.beakerx.chart.histogram.Histogram;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.OptionalInt;
+
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
+
+<span class="nc" id="L29">public class HistogramSerializer extends AbstractChartSerializer&lt;Histogram&gt; {</span>
+
+  public static final String GRAPHICS_LIST = &quot;graphics_list&quot;;
+  public static final String BIN_COUNT = &quot;bin_count&quot;;
+  public static final String COLOR = &quot;color&quot;;
+  public static final String COLORS = &quot;colors&quot;;
+  public static final String NAMES = &quot;names&quot;;
+  public static final String DISPLAY_MODE = &quot;displayMode&quot;;
+  public static final String CUMULATIVE = &quot;cumulative&quot;;
+  public static final String NORMED = &quot;normed&quot;;
+  public static final String LOG = &quot;log&quot;;
+  public static final String ITEMS = &quot; items&quot;;
+
+<span class="nc" id="L42">  private HistogramReducer histogramReducer = new HistogramReducer(Histogram.ROWS_LIMIT, Histogram.NUMBER_OF_POINTS_TO_DISPLAY);</span>
+
+  @Override
+  public void serialize(Histogram histogram, JsonGenerator jgen, SerializerProvider provider) throws
+          IOException {
+<span class="nc" id="L47">    jgen.writeStartObject();</span>
+
+<span class="nc" id="L49">    serialize(histogram, jgen);</span>
+
+<span class="nc bnc" id="L51" title="All 2 branches missed.">    if (histogram.getColors() != null) {</span>
+<span class="nc" id="L52">      jgen.writeObjectField(COLORS, histogram.getColors());</span>
+    } else {
+<span class="nc" id="L54">      jgen.writeObjectField(COLOR, histogram.getColor());</span>
+    }
+
+<span class="nc bnc" id="L57" title="All 2 branches missed.">    if (histogram.getListData() != null) {</span>
+<span class="nc" id="L58">      serializeListData(jgen, histogram.getListData());</span>
+    } else {
+<span class="nc bnc" id="L60" title="All 2 branches missed.">      serializeData(jgen, (histogram.getData() != null) ? histogram.getData() : emptyList());</span>
+    }
+
+<span class="nc" id="L63">    jgen.writeObjectField(&quot;right_close&quot;, histogram.getRightClose());</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">    if (histogram.getRangeMin() != null)</span>
+<span class="nc" id="L65">      jgen.writeObjectField(&quot;range_min&quot;, histogram.getRangeMin());</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">    if (histogram.getRangeMax() != null)</span>
+<span class="nc" id="L67">      jgen.writeObjectField(&quot;range_max&quot;, histogram.getRangeMax());</span>
+<span class="nc" id="L68">    jgen.writeObjectField(BIN_COUNT, histogram.getBinCount());</span>
+<span class="nc" id="L69">    jgen.writeObjectField(CUMULATIVE, histogram.getCumulative());</span>
+<span class="nc" id="L70">    jgen.writeObjectField(NORMED, histogram.getNormed());</span>
+<span class="nc" id="L71">    jgen.writeObjectField(LOG, histogram.getLog());</span>
+<span class="nc" id="L72">    jgen.writeObjectField(DISPLAY_MODE, histogram.getDisplayMode());</span>
+<span class="nc" id="L73">    jgen.writeObjectField(NAMES, histogram.getNames());</span>
+<span class="nc" id="L74">    jgen.writeEndObject();</span>
+<span class="nc" id="L75">  }</span>
+
+  private void serializeData(JsonGenerator jgen, List&lt;Number&gt; list) throws IOException {
+<span class="nc bnc" id="L78" title="All 2 branches missed.">    if (Histogram.ROWS_LIMIT &lt; list.size()) {</span>
+<span class="nc" id="L79">      jgen.writeObjectField(GRAPHICS_LIST, histogramReducer.limitData(list));</span>
+<span class="nc" id="L80">      jgen.writeBooleanField(TOO_MANY_ROWS, true);</span>
+<span class="nc" id="L81">      jgen.writeObjectField(ROWS_LIMIT_ITEMS, Histogram.ROWS_LIMIT);</span>
+<span class="nc" id="L82">      jgen.writeObjectField(NUMBER_OF_POINTS_TO_DISPLAY, Histogram.NUMBER_OF_POINTS_TO_DISPLAY + ITEMS);</span>
+    } else {
+<span class="nc" id="L84">      jgen.writeObjectField(GRAPHICS_LIST, singletonList(list));</span>
+<span class="nc" id="L85">      jgen.writeBooleanField(TOO_MANY_ROWS, false);</span>
+    }
+<span class="nc" id="L87">    jgen.writeObjectField(TOTAL_NUMBER_OF_POINTS, list.size());</span>
+<span class="nc" id="L88">  }</span>
+
+  private void serializeListData(JsonGenerator jgen, List&lt;List&lt;Number&gt;&gt; listData) throws IOException {
+<span class="nc" id="L91">    OptionalInt max = histogramReducer.totalPoints(listData);</span>
+<span class="nc" id="L92">    List&lt;List&lt;Number&gt;&gt; limited = histogramReducer.limitListData(listData);</span>
+<span class="nc" id="L93">    jgen.writeObjectField(GRAPHICS_LIST, limited);</span>
+<span class="nc" id="L94">    jgen.writeObjectField(TOTAL_NUMBER_OF_POINTS, max.orElse(0));</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">    jgen.writeBooleanField(TOO_MANY_ROWS, max.isPresent() &amp;&amp; Histogram.ROWS_LIMIT &lt;= max.getAsInt());</span>
+<span class="nc" id="L96">    jgen.writeObjectField(ROWS_LIMIT_ITEMS, Histogram.ROWS_LIMIT);</span>
+<span class="nc" id="L97">    jgen.writeObjectField(NUMBER_OF_POINTS_TO_DISPLAY, Histogram.NUMBER_OF_POINTS_TO_DISPLAY + ITEMS);</span>
+<span class="nc" id="L98">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

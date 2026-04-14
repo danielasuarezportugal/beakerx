@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BxComm.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.comm</a> &gt; <span class="el_source">BxComm.java</span></div><h1>BxComm.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.comm;
+
+import com.twosigma.beakerx.evaluator.InternalVariable;
+import com.twosigma.beakerx.handler.Handler;
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.kernel.KernelManager;
+import com.twosigma.beakerx.kernel.Utils;
+import com.twosigma.beakerx.kernel.msg.JupyterMessages;
+import com.twosigma.beakerx.message.Header;
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.util.Preconditions;
+import com.twosigma.beakerx.widget.ChangeItem;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.COMM_CLOSE;
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.COMM_MSG;
+import static com.twosigma.beakerx.kernel.msg.JupyterMessages.COMM_OPEN;
+import static com.twosigma.beakerx.util.Preconditions.checkNotNull;
+import static java.util.Collections.singletonList;
+
+public class BxComm implements Comm {
+
+  private String commId;
+  private String targetName;
+  private Data data;
+  private HashMap&lt;?, ?&gt; metadata;
+  private String targetModule;
+  protected KernelFunctionality kernel;
+<span class="nc" id="L50">  private List&lt;Handler&lt;Message&gt;&gt; msgCallbackList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L51">  private List&lt;Handler&lt;Message&gt;&gt; closeCallbackList = new ArrayList&lt;&gt;();</span>
+
+
+  public BxComm(String commId, String targetName, Message parentMessage) {
+<span class="nc" id="L55">    this(commId, targetName, KernelManager.get());</span>
+<span class="nc" id="L56">    getParentMessageStrategy = () -&gt; parentMessage;</span>
+<span class="nc" id="L57">  }</span>
+
+  public BxComm(String commId, String targetName, KernelFunctionality kernel) {
+<span class="nc" id="L60">    super();</span>
+<span class="nc" id="L61">    this.kernel = kernel;</span>
+<span class="nc" id="L62">    this.commId = commId;</span>
+<span class="nc" id="L63">    this.targetName = targetName;</span>
+<span class="nc" id="L64">    this.data = new Data(new HashMap&lt;&gt;());</span>
+<span class="nc" id="L65">    this.metadata = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L66">  }</span>
+
+  public BxComm(String commId, String targetName) {
+<span class="nc" id="L69">    this(commId, targetName, KernelManager.get());</span>
+<span class="nc" id="L70">  }</span>
+
+  public BxComm(String commId, TargetNamesEnum targetName) {
+<span class="nc" id="L73">    this(commId, targetName.getTargetName(), KernelManager.get());</span>
+<span class="nc" id="L74">  }</span>
+
+  public BxComm(TargetNamesEnum targetName) {
+<span class="nc" id="L77">    this(Utils.commUUID(), targetName.getTargetName(), KernelManager.get());</span>
+<span class="nc" id="L78">  }</span>
+
+  public BxComm(String targetName) {
+<span class="nc" id="L81">    this(Utils.commUUID(), targetName, KernelManager.get());</span>
+<span class="nc" id="L82">  }</span>
+
+  public String getCommId() {
+<span class="nc" id="L85">    return commId;</span>
+  }
+
+  public String getTargetName() {
+<span class="nc" id="L89">    return targetName;</span>
+  }
+
+  public Data getData() {
+<span class="nc" id="L93">    return new Data(new HashMap&lt;&gt;(data.getData()));</span>
+  }
+
+  @Override
+  public Comm createNewComm() {
+<span class="nc" id="L98">    return createComm();</span>
+  }
+
+  public static Comm createComm() {
+<span class="nc" id="L102">    return new BxComm(TargetNamesEnum.JUPYTER_WIDGET);</span>
+  }
+
+  public void setData(HashMap&lt;?, ?&gt; data) {
+<span class="nc" id="L106">    this.data = new Data(data);</span>
+<span class="nc" id="L107">  }</span>
+
+  public void setMetaData(HashMap&lt;?, ?&gt; metadata) {
+<span class="nc" id="L110">    this.metadata = metadata;</span>
+<span class="nc" id="L111">  }</span>
+
+  public String getTargetModule() {
+<span class="nc" id="L114">    return targetModule;</span>
+  }
+
+  public void setTargetModule(String targetModule) {
+<span class="nc" id="L118">    this.targetModule = targetModule;</span>
+<span class="nc" id="L119">  }</span>
+
+  public void addMsgCallbackList(Handler&lt;Message&gt;... handlers) {
+<span class="nc" id="L122">    this.msgCallbackList.addAll(Arrays.asList(handlers));</span>
+<span class="nc" id="L123">  }</span>
+
+  public void clearMsgCallbackList() {
+<span class="nc" id="L126">    this.msgCallbackList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L127">  }</span>
+
+  public List&lt;Handler&lt;Message&gt;&gt; getCloseCallbackList() {
+<span class="nc" id="L130">    return closeCallbackList;</span>
+  }
+
+  public void addCloseCallbackList(Handler&lt;Message&gt;... handlers) {
+<span class="nc" id="L134">    this.closeCallbackList.addAll(Arrays.asList(handlers));</span>
+<span class="nc" id="L135">  }</span>
+
+  public void clearCloseCallbackList() {
+<span class="nc" id="L138">    this.closeCallbackList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L139">  }</span>
+
+  public void open() {
+<span class="nc" id="L142">    doOpen(getParentMessage(), Buffer.EMPTY);</span>
+<span class="nc" id="L143">  }</span>
+
+  public void open(Buffer buffer) {
+<span class="nc" id="L146">    doOpen(getParentMessage(), buffer);</span>
+<span class="nc" id="L147">  }</span>
+
+  public void open(Message parentMessage) {
+<span class="nc" id="L150">    getParentMessageStrategy = () -&gt; parentMessage;</span>
+<span class="nc" id="L151">    doOpen(parentMessage, Buffer.EMPTY);</span>
+<span class="nc" id="L152">  }</span>
+
+  private void doOpen(Message parentMessage, Buffer buffer) {
+<span class="nc" id="L155">    Preconditions.checkNotNull(parentMessage, &quot;parent message can not be null&quot;);</span>
+<span class="nc" id="L156">    Message message = new Message(new Header(COMM_OPEN, parentMessage.getHeader().getSession()));</span>
+<span class="nc" id="L157">    message.setParentHeader(parentMessage.getHeader());</span>
+<span class="nc" id="L158">    HashMap&lt;String, Serializable&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L159">    map.put(COMM_ID, getCommId());</span>
+<span class="nc" id="L160">    map.put(TARGET_NAME, getTargetName());</span>
+
+<span class="nc" id="L162">    HashMap&lt;String, Serializable&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L163">    state.put(STATE, data.getData());</span>
+<span class="nc" id="L164">    state.put(METHOD, (Serializable) data.getData().get(METHOD));</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">    if (!buffer.isEmpty()) {</span>
+<span class="nc" id="L166">      state.put(BUFFER_PATHS, buffer.getBufferPaths());</span>
+<span class="nc" id="L167">      message.setBuffers(buffer.getBuffers());</span>
+    }
+<span class="nc" id="L169">    map.put(DATA, state);</span>
+<span class="nc" id="L170">    map.put(METADATA, metadata);</span>
+
+<span class="nc" id="L172">    map.put(TARGET_MODULE, getTargetModule());</span>
+<span class="nc" id="L173">    message.setContent(map);</span>
+<span class="nc" id="L174">    message.setMetadata(buildMetadata());</span>
+<span class="nc" id="L175">    kernel.publish(singletonList(message));</span>
+<span class="nc" id="L176">    kernel.addComm(getCommId(), this);</span>
+<span class="nc" id="L177">  }</span>
+
+  public void close() {
+<span class="nc" id="L180">    Message parentMessage = getParentMessage();</span>
+
+<span class="nc bnc" id="L182" title="All 4 branches missed.">    if (this.getCloseCallbackList() != null &amp;&amp; !this.getCloseCallbackList().isEmpty()) {</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">      for (Handler&lt;Message&gt; handler : getCloseCallbackList()) {</span>
+<span class="nc" id="L184">        handler.handle(parentMessage);</span>
+<span class="nc" id="L185">      }</span>
+    }
+<span class="nc" id="L187">    Message message = new Message(new Header(COMM_CLOSE, parentMessage.getHeader().getSession()));</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">    if (parentMessage != null) {</span>
+<span class="nc" id="L189">      message.setParentHeader(parentMessage.getHeader());</span>
+    }
+<span class="nc" id="L191">    HashMap&lt;String, Serializable&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L192">    map.put(COMM_ID, getCommId());</span>
+<span class="nc" id="L193">    map.put(DATA, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L194">    map.put(METADATA, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L195">    message.setContent(map);</span>
+<span class="nc" id="L196">    message.setMetadata(buildMetadata());</span>
+
+<span class="nc" id="L198">    kernel.removeComm(getCommId());</span>
+<span class="nc" id="L199">    kernel.publish(singletonList(message));</span>
+<span class="nc" id="L200">  }</span>
+
+  public void send(Buffer buffer, Data data) {
+<span class="nc" id="L203">    send(COMM_MSG, buffer, data);</span>
+<span class="nc" id="L204">  }</span>
+
+  public void send(JupyterMessages type, Data data) {
+<span class="nc" id="L207">    send(type, Buffer.EMPTY, data);</span>
+<span class="nc" id="L208">  }</span>
+
+  public void send(JupyterMessages type, Buffer buffer, Data data) {
+<span class="nc" id="L211">    Message message = createMessage(type, buffer, data);</span>
+<span class="nc" id="L212">    kernel.publish(singletonList(message));</span>
+<span class="nc" id="L213">  }</span>
+
+  public Message createMessage(JupyterMessages type, Buffer buffer, Data data, Message parent) {
+<span class="nc" id="L216">    HashMap&lt;String, Serializable&gt; map = new HashMap&lt;&gt;(6);</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">    if (type != JupyterMessages.DISPLAY_DATA) {</span>
+<span class="nc" id="L218">      map.put(COMM_ID, getCommId());</span>
+    }
+<span class="nc" id="L220">    map.put(DATA, data.getData());</span>
+<span class="nc" id="L221">    map.put(METADATA, metadata);</span>
+<span class="nc" id="L222">    return create(type, buffer, map, parent);</span>
+  }
+
+  public Message createMessage(JupyterMessages type, Buffer buffer, Data data) {
+<span class="nc" id="L226">    HashMap&lt;String, Serializable&gt; map = new HashMap&lt;&gt;(6);</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">    if (type != JupyterMessages.DISPLAY_DATA) {</span>
+<span class="nc" id="L228">      map.put(COMM_ID, getCommId());</span>
+    }
+<span class="nc" id="L230">    map.put(DATA, data.getData());</span>
+<span class="nc" id="L231">    map.put(METADATA, metadata);</span>
+<span class="nc" id="L232">    return create(type, buffer, map);</span>
+  }
+
+  private Message create(JupyterMessages type, Buffer buffer, Map&lt;String, Serializable&gt; content, Message parent) {
+<span class="nc" id="L236">    return messageMessage(type, buffer, content, parent);</span>
+  }
+
+  private Message create(JupyterMessages type, Buffer buffer, Map&lt;String, Serializable&gt; content) {
+<span class="nc" id="L240">    return messageMessage(type, buffer, content, getParentMessage());</span>
+  }
+
+  public static Message messageMessage(JupyterMessages type, Buffer buffer, Map&lt;String, Serializable&gt; content, Message parentMessage) {
+<span class="nc" id="L244">    Message message = new Message(new Header(type, parentMessage.getHeader().getSession()));</span>
+<span class="nc" id="L245">    checkNotNull(parentMessage);</span>
+<span class="nc" id="L246">    message.setParentHeader(parentMessage.getHeader());</span>
+<span class="nc" id="L247">    message.setContent(content);</span>
+<span class="nc" id="L248">    message.setMetadata(buildMetadata());</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">    if (!buffer.isEmpty()) {</span>
+<span class="nc" id="L250">      message.setBuffers(buffer.getBuffers());</span>
+    }
+<span class="nc" id="L252">    return message;</span>
+  }
+
+  public void publish(List&lt;Message&gt; list) {
+<span class="nc" id="L256">    kernel.publish(list);</span>
+<span class="nc" id="L257">  }</span>
+
+  public void sendUpdate(Buffer buffer) {
+<span class="nc" id="L260">    HashMap&lt;String, Serializable&gt; content = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L261">    content.put(METHOD, UPDATE);</span>
+<span class="nc" id="L262">    HashMap&lt;Object, Object&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L263">    content.put(STATE, state);</span>
+<span class="nc" id="L264">    content.put(BUFFER_PATHS, buffer.getBufferPaths());</span>
+<span class="nc" id="L265">    this.send(buffer, new Data(content));</span>
+<span class="nc" id="L266">  }</span>
+
+  public Message createOutputContent(final Map&lt;String, Serializable&gt; content) {
+<span class="nc" id="L269">    return this.create(JupyterMessages.STREAM, Buffer.EMPTY, content);</span>
+  }
+
+  public void sendData(String field, HashMap&lt;String, String&gt; payload) {
+<span class="nc" id="L273">    Message message = createMessageWithData(field, payload);</span>
+<span class="nc" id="L274">    kernel.publish(singletonList(message));</span>
+<span class="nc" id="L275">  }</span>
+
+  public void sendUpdate(List&lt;ChangeItem&gt; changes) {
+<span class="nc" id="L278">    Message message = createUpdateMessage(changes, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L279">    kernel.publish(singletonList(message));</span>
+<span class="nc" id="L280">  }</span>
+
+  public void sendUpdate(List&lt;ChangeItem&gt; changes, Message parent) {
+<span class="nc" id="L283">    Message message = createUpdateMessage(changes, parent);</span>
+<span class="nc" id="L284">    kernel.publish(singletonList(message));</span>
+<span class="nc" id="L285">  }</span>
+
+  public Message createMessageWithData(String field, HashMap&lt;String, String&gt; payload) {
+<span class="nc" id="L288">    HashMap&lt;String, Serializable&gt; content = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L289">    content.put(METHOD, UPDATE);</span>
+<span class="nc" id="L290">    content.put(field, payload);</span>
+<span class="nc" id="L291">    content.put(BUFFER_PATHS, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L292">    return this.createMessage(COMM_MSG, Buffer.EMPTY, new Data(content));</span>
+  }
+
+  public Message createUpdateMessage(List&lt;ChangeItem&gt; changes, Message parent) {
+<span class="nc" id="L296">    HashMap&lt;String, Serializable&gt; content = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L297">    content.put(METHOD, UPDATE);</span>
+<span class="nc" id="L298">    HashMap&lt;Object, Object&gt; state = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L299">    changes.forEach(x -&gt; state.put(x.getPropertyName(), x.getValue()));</span>
+<span class="nc" id="L300">    content.put(STATE, state);</span>
+<span class="nc" id="L301">    content.put(BUFFER_PATHS, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L302">    return this.createMessage(COMM_MSG, Buffer.EMPTY, new Data(content), parent);</span>
+  }
+
+  public Message createUpdateMessage(List&lt;ChangeItem&gt; changes, HashMap&lt;String, Object&gt; state) {
+<span class="nc" id="L306">    HashMap&lt;String, Serializable&gt; content = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L307">    content.put(METHOD, UPDATE);</span>
+<span class="nc" id="L308">    changes.forEach(x -&gt; state.put(x.getPropertyName(), x.getValue()));</span>
+<span class="nc" id="L309">    content.put(STATE, state);</span>
+<span class="nc" id="L310">    content.put(BUFFER_PATHS, new HashMap&lt;&gt;());</span>
+<span class="nc" id="L311">    return this.createMessage(COMM_MSG, Buffer.EMPTY, new Data(content));</span>
+  }
+
+  public void handleMsg(Message parentMessage) {
+<span class="nc bnc" id="L315" title="All 2 branches missed.">    for (Handler&lt;Message&gt; handler : this.msgCallbackList) {</span>
+<span class="nc" id="L316">      handler.handle(parentMessage);</span>
+<span class="nc" id="L317">    }</span>
+<span class="nc" id="L318">  }</span>
+
+  private static HashMap&lt;String, Serializable&gt; buildMetadata() {
+<span class="nc" id="L321">    HashMap&lt;String, Serializable&gt; metadata = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L322">    metadata.put(VERSION, &quot;2&quot;);</span>
+<span class="nc" id="L323">    return metadata;</span>
+  }
+
+  @Override
+  public String toString() {
+<span class="nc bnc" id="L328" title="All 4 branches missed.">    return commId + &quot;/&quot; + targetName + &quot;/&quot; + (targetModule != null &amp;&amp; !targetModule.isEmpty() ? targetModule : &quot;&quot;);</span>
+  }
+
+  public Message getParentMessage() {
+<span class="nc" id="L332">    return getParentMessageStrategy.getParentMessage();</span>
+  }
+
+<span class="nc" id="L335">  private GetParentMessageStrategy getParentMessageStrategy = InternalVariable::getParentHeader;</span>
+
+  interface GetParentMessageStrategy {
+    Message getParentMessage();
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

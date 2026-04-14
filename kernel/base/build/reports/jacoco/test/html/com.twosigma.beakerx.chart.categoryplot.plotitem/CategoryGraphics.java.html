@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CategoryGraphics.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.categoryplot.plotitem</a> &gt; <span class="el_source">CategoryGraphics.java</span></div><h1>CategoryGraphics.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+
+package com.twosigma.beakerx.chart.categoryplot.plotitem;
+
+import com.twosigma.beakerx.chart.ChartUtils;
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.chart.Graphics;
+import com.twosigma.beakerx.chart.categoryplot.CategoryPlot;
+import org.apache.commons.lang3.ArrayUtils;
+
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.List;
+
+<span class="nc" id="L30">public abstract class CategoryGraphics extends Graphics {</span>
+  private Number[][] value;
+  private List&lt;String&gt; seriesNames;
+  private Color baseColor;
+  private List&lt;Object&gt; colors;
+  private Object itemLabelBuilder;
+  private String[][] itemLabels;
+
+<span class="nc" id="L38">  private boolean showItemLabel = false;</span>
+<span class="nc" id="L39">  private boolean centerSeries = false;</span>
+<span class="nc" id="L40">  private boolean useToolTip = true;</span>
+
+  protected List&lt;Object&gt; getBases() {
+<span class="nc" id="L43">    return null;</span>
+  }
+
+  protected Number getBase() {
+<span class="nc" id="L47">    return null;</span>
+  }
+
+  public void createItemLabels(CategoryPlot plot) {
+<span class="nc bnc" id="L51" title="All 4 branches missed.">    if (itemLabelBuilder == null || value == null) {</span>
+<span class="nc" id="L52">      this.itemLabels = null;</span>
+<span class="nc" id="L53">      return;</span>
+    }
+
+<span class="nc" id="L56">    int itemCategoriesNumber = value[0].length;</span>
+<span class="nc" id="L57">    int itemSeriesNumber = value.length;</span>
+
+<span class="nc" id="L59">    String[][] itemLabels = new String[itemCategoriesNumber][itemSeriesNumber];</span>
+
+    try {
+<span class="nc" id="L62">      Class&lt;?&gt; clazz = itemLabelBuilder.getClass();</span>
+<span class="nc" id="L63">      Method getMaximumNumberOfParameters = clazz.getMethod(&quot;getMaximumNumberOfParameters&quot;);</span>
+<span class="nc" id="L64">      getMaximumNumberOfParameters.setAccessible(true);</span>
+<span class="nc" id="L65">      int numberOfParameters = (int) getMaximumNumberOfParameters.invoke(itemLabelBuilder);</span>
+
+
+<span class="nc bnc" id="L68" title="All 2 branches missed.">      for (int column = 0; column &lt; itemCategoriesNumber; column++) {</span>
+<span class="nc" id="L69">        List&lt;String&gt; categoryNames = plot.getCategoryNames();</span>
+<span class="nc bnc" id="L70" title="All 4 branches missed.">        String category = categoryNames != null &amp;&amp; categoryNames.size() &gt; column ?</span>
+<span class="nc" id="L71">                categoryNames.get(column) : null;</span>
+
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for (int row = 0; row &lt; itemSeriesNumber; row++) {</span>
+
+<span class="nc" id="L75">          Number _value = value[row][column];</span>
+<span class="nc bnc" id="L76" title="All 4 branches missed.">          String series = seriesNames != null &amp;&amp; seriesNames.size() &gt; row ? seriesNames.get(row) : null;</span>
+
+          Method call;
+<span class="nc bnc" id="L79" title="All 2 branches missed.">          if (numberOfParameters == 1) {</span>
+<span class="nc" id="L80">            call = clazz.getMethod(&quot;call&quot;, Object.class);</span>
+<span class="nc" id="L81">            call.setAccessible(true);</span>
+<span class="nc" id="L82">            itemLabels[column][row] = String.valueOf(call.invoke(itemLabelBuilder, _value));</span>
+          } else {
+<span class="nc bnc" id="L84" title="All 2 branches missed.">            Object base = getBases() != null ?</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">                    getBases().get(row) instanceof List ?</span>
+<span class="nc" id="L86">                            ((List) getBases().get(row)).get(column) : getBases().get(row) : getBase();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">            if (numberOfParameters == 2) {</span>
+<span class="nc" id="L88">              call = clazz.getMethod(&quot;call&quot;, Object.class, Object.class);</span>
+<span class="nc" id="L89">              call.setAccessible(true);</span>
+<span class="nc" id="L90">              itemLabels[column][row] = String.valueOf(call.invoke(itemLabelBuilder,</span>
+                      _value,
+                      base));
+<span class="nc bnc" id="L93" title="All 2 branches missed.">            } else if (numberOfParameters == 3) {</span>
+<span class="nc" id="L94">              call = clazz.getMethod(&quot;call&quot;, Object.class, Object.class, Object.class);</span>
+<span class="nc" id="L95">              call.setAccessible(true);</span>
+<span class="nc" id="L96">              itemLabels[column][row] = String.valueOf(call.invoke(itemLabelBuilder,</span>
+                      _value,
+                      base,
+                      series));
+<span class="nc bnc" id="L100" title="All 2 branches missed.">            } else if (numberOfParameters == 4) {</span>
+<span class="nc" id="L101">              call = clazz.getMethod(&quot;call&quot;,</span>
+                      Object.class,
+                      Object.class,
+                      Object.class,
+                      Object.class);
+<span class="nc" id="L106">              call.setAccessible(true);</span>
+<span class="nc" id="L107">              itemLabels[column][row] = String.valueOf(call.invoke(itemLabelBuilder,</span>
+                      _value,
+                      base,
+                      series,
+                      category));
+<span class="nc bnc" id="L112" title="All 2 branches missed.">            } else if (numberOfParameters == 5) {</span>
+<span class="nc" id="L113">              call = clazz.getMethod(&quot;call&quot;,</span>
+                      Object.class,
+                      Object.class,
+                      Object.class,
+                      Object.class,
+                      Object.class);
+<span class="nc" id="L119">              call.setAccessible(true);</span>
+<span class="nc" id="L120">              itemLabels[column][row] = String.valueOf(call.invoke(itemLabelBuilder,</span>
+                      _value,
+                      base,
+                      series,
+                      category,
+<span class="nc" id="L125">                      row));</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">            } else if (numberOfParameters == 6) {</span>
+<span class="nc" id="L127">              call = clazz.getMethod(&quot;call&quot;,</span>
+                      Object.class,
+                      Object.class,
+                      Object.class,
+                      Object.class,
+                      Object.class,
+                      Object.class);
+<span class="nc" id="L134">              call.setAccessible(true);</span>
+<span class="nc" id="L135">              itemLabels[column][row] = String.valueOf(call.invoke(itemLabelBuilder,</span>
+                      _value,
+                      base,
+                      series,
+                      category,
+<span class="nc" id="L140">                      row,</span>
+<span class="nc" id="L141">                      column));</span>
+            }
+          }
+
+        }
+      }
+<span class="nc" id="L147">    } catch (Throwable x) {</span>
+<span class="nc" id="L148">      throw new RuntimeException(&quot;Can not create item labels.&quot;, x);</span>
+<span class="nc" id="L149">    }</span>
+
+<span class="nc" id="L151">    this.itemLabels = itemLabels;</span>
+<span class="nc" id="L152">  }</span>
+
+  public String[][] getItemLabels() {
+<span class="nc" id="L155">    return itemLabels;</span>
+  }
+
+  public void setItemLabel(Object itemLabel) {
+<span class="nc" id="L159">    itemLabelBuilder = itemLabel;</span>
+<span class="nc" id="L160">  }</span>
+
+  public void setColor(Color color) {
+<span class="nc" id="L163">    this.baseColor = color;</span>
+<span class="nc" id="L164">  }</span>
+
+  public void setColor(java.awt.Color color) {
+<span class="nc" id="L167">    setColor(new Color(color));</span>
+<span class="nc" id="L168">  }</span>
+
+  public void setColor(List&lt;Object&gt; colorList) {
+<span class="nc" id="L171">    setColors(colorList);</span>
+<span class="nc" id="L172">  }</span>
+
+  private void setColors(List&lt;Object&gt; colorList) {
+<span class="nc bnc" id="L175" title="All 2 branches missed.">    if (colorList != null) {</span>
+<span class="nc" id="L176">      this.colors = ChartUtils.convertColors(colorList, &quot;setColor takes Color or List of Color&quot;);</span>
+    } else {
+<span class="nc" id="L178">      this.colors = null;</span>
+    }
+<span class="nc" id="L180">  }</span>
+
+  public List&lt;Object&gt; getColors() {
+<span class="nc" id="L183">    return this.colors;</span>
+  }
+
+  @Override
+  public void setColori(Color color) {
+<span class="nc" id="L188">    this.baseColor = color;</span>
+<span class="nc" id="L189">  }</span>
+
+  @Override
+  public Color getColor() {
+<span class="nc" id="L193">    return this.baseColor;</span>
+  }
+
+  public Number[][] getValue() {
+<span class="nc" id="L197">    return value;</span>
+  }
+
+  public void setValue(Object[] value) {
+<span class="nc bnc" id="L201" title="All 4 branches missed.">    if (value != null &amp;&amp; ArrayUtils.isNotEmpty(value)) {</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">      if (value[0] instanceof List) {</span>
+<span class="nc" id="L203">        this.value = new Number[value.length][];</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        for (int i = 0; i &lt; value.length; i++) {</span>
+<span class="nc" id="L205">          List&lt;?&gt; a = (List&lt;?&gt;) value[i];</span>
+<span class="nc" id="L206">          this.value[i] = a.toArray(new Number[a.size()]);</span>
+        }
+      } else {
+<span class="nc" id="L209">        this.value = new Number[][]{Arrays.copyOf(value, value.length, Number[].class)};</span>
+      }
+    }
+<span class="nc" id="L212">  }</span>
+
+  public List&lt;String&gt; getSeriesNames() {
+<span class="nc" id="L215">    return seriesNames;</span>
+  }
+
+  public void setSeriesNames(List&lt;String&gt; seriesNames) {
+<span class="nc" id="L219">    this.seriesNames = seriesNames;</span>
+<span class="nc" id="L220">  }</span>
+
+  public boolean getShowItemLabel() {
+<span class="nc" id="L223">    return showItemLabel;</span>
+  }
+
+  public void setShowItemLabel(boolean showItemLabel) {
+<span class="nc" id="L227">    this.showItemLabel = showItemLabel;</span>
+<span class="nc" id="L228">  }</span>
+
+  public boolean getCenterSeries() {
+<span class="nc" id="L231">    return centerSeries;</span>
+  }
+
+  public void setCenterSeries(boolean centerSeries) {
+<span class="nc" id="L235">    this.centerSeries = centerSeries;</span>
+<span class="nc" id="L236">  }</span>
+
+  public void setUseToolTip(boolean useToolTip) {
+<span class="nc" id="L239">    this.useToolTip = useToolTip;</span>
+<span class="nc" id="L240">  }</span>
+
+  public Boolean getUseToolTip() {
+<span class="nc" id="L243">    return this.useToolTip;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MvnDownloadLoggerWidget.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.magic.command.functionality</a> &gt; <span class="el_source">MvnDownloadLoggerWidget.java</span></div><h1>MvnDownloadLoggerWidget.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.magic.command.functionality;
+
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.widget.BxHTML;
+
+import java.math.BigDecimal;
+import java.util.Timer;
+import java.util.TimerTask;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static java.util.Arrays.asList;
+import static org.apache.commons.io.FileUtils.byteCountToDisplaySize;
+
+public class MvnDownloadLoggerWidget {
+
+  static final int PERIOD = 250;
+  public static final String DOWNLOADED = &quot;Downloaded&quot;;
+  private BxHTML widget;
+  private Timer timer;
+<span class="nc" id="L36">  private volatile int jarNumbers = 0;</span>
+  private volatile double sizeInKb;
+  private volatile String speed;
+  private volatile String currentLine;
+
+<span class="nc" id="L41">  public MvnDownloadLoggerWidget(Message parentMessage) {</span>
+<span class="nc" id="L42">    this.widget = new BxHTML(parentMessage);</span>
+<span class="nc" id="L43">    this.timer = new Timer();</span>
+<span class="nc" id="L44">    this.timer.scheduleAtFixedRate(new TimerTask() {</span>
+      @Override
+      public void run() {
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (jarNumbers &gt; 0) {</span>
+<span class="nc" id="L48">          String info = getInfo(currentLine);</span>
+<span class="nc" id="L49">          String sizeWithUnit = byteCountToDisplaySize(new Double(sizeInKb * 1000).longValue());</span>
+<span class="nc" id="L50">          String status = String.format(&quot;%d jar%s, %s downloaded at %s %s&quot;, jarNumbers, getPluralFormWhenNumberOfJarGreaterThanOne(), sizeWithUnit, speed, info);</span>
+<span class="nc" id="L51">          widget.setValue(status + &quot;&lt;/br&gt;&quot; + formatCurrentLine());</span>
+<span class="nc" id="L52">          widget.setDomClasses(asList(&quot;text-ellipsis&quot;));</span>
+        }
+<span class="nc" id="L54">      }</span>
+    }, 0, PERIOD);
+<span class="nc" id="L56">  }</span>
+
+  private String formatCurrentLine() {
+<span class="nc" id="L59">    return currentLine.replaceFirst(DOWNLOADED, &quot;&quot;).trim().replaceFirst(&quot;:&quot;,&quot;&quot;).trim();</span>
+  }
+
+  private String getPluralFormWhenNumberOfJarGreaterThanOne() {
+<span class="nc bnc" id="L63" title="All 2 branches missed.">    return (jarNumbers &gt; 1) ? &quot;s&quot; : &quot;&quot;;</span>
+  }
+
+  public void sendLog(String line) {
+<span class="nc bnc" id="L67" title="All 6 branches missed.">    if (line != null &amp;&amp; !line.trim().isEmpty() &amp;&amp; line.matches(DOWNLOADED + &quot;.+&quot;)) {</span>
+<span class="nc" id="L68">      this.currentLine = line;</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">      if (line.matches(&quot;.+jar.+&quot;)) {</span>
+<span class="nc" id="L70">        this.jarNumbers++;</span>
+<span class="nc" id="L71">        String[] info = split(line);</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (info.length == 5) {</span>
+<span class="nc" id="L73">          this.sizeInKb += calculateJarSizeInKb(info);</span>
+<span class="nc" id="L74">          this.speed = calculateSpeed(info);</span>
+        }
+      }
+    }
+<span class="nc" id="L78">  }</span>
+
+  private String calculateSpeed(String[] info) {
+<span class="nc" id="L81">    return info[3] + info[4];</span>
+  }
+
+  private String[] split(String line) {
+<span class="nc" id="L85">    String infoWithBrackets = this.getInfo(line);</span>
+
+<span class="nc bnc" id="L87" title="All 2 branches missed.">    if (infoWithBrackets != null) {</span>
+<span class="nc" id="L88">      return infoWithBrackets.replace(&quot;(&quot;, &quot;&quot;).</span>
+<span class="nc" id="L89">              replace(&quot;)&quot;, &quot;&quot;).</span>
+<span class="nc" id="L90">              split(&quot; &quot;);</span>
+
+    }
+<span class="nc" id="L93">    return new String[0];</span>
+  }
+
+  private String getInfo(String line) {
+<span class="nc" id="L97">    Pattern pattern = Pattern.compile(&quot;\\((.*?)\\)&quot;);</span>
+<span class="nc" id="L98">    Matcher matcher = pattern.matcher(line);</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">    if (matcher.find()) {</span>
+<span class="nc" id="L100">      String infoWithBrackets = matcher.group();</span>
+<span class="nc" id="L101">      return infoWithBrackets;</span>
+
+    }
+<span class="nc" id="L104">    return null;</span>
+  }
+
+  private double calculateJarSizeInKb(String[] info) {
+<span class="nc" id="L108">    String unit = info[1];</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">    if (unit.toLowerCase().equals(&quot;kb&quot;)) {</span>
+<span class="nc" id="L110">      return new BigDecimal(info[0]).doubleValue();</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">    } else if (unit.toLowerCase().equals(&quot;mb&quot;)) {</span>
+<span class="nc" id="L112">      return new BigDecimal(info[0]).multiply(new BigDecimal(&quot;1000&quot;)).doubleValue();</span>
+    } else {
+<span class="nc" id="L114">      return 0;</span>
+    }
+  }
+
+  public void display() {
+<span class="nc" id="L119">    this.widget.display();</span>
+<span class="nc" id="L120">  }</span>
+
+  public void close() {
+<span class="nc" id="L123">    this.timer.cancel();</span>
+<span class="nc" id="L124">    this.widget.close();</span>
+<span class="nc" id="L125">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

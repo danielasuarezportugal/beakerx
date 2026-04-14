@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValueWidget.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">ValueWidget.java</span></div><h1>ValueWidget.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import com.twosigma.beakerx.kernel.comm.Comm;
+import com.twosigma.beakerx.message.Message;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+
+/**
+ * @param &lt;T&gt;
+ * @author konst
+ */
+public abstract class ValueWidget&lt;T extends Serializable&gt; extends DOMWidget {
+
+  protected T value;
+<span class="nc" id="L35">  protected Boolean disabled = false;</span>
+<span class="nc" id="L36">  protected Boolean visible = true;</span>
+<span class="nc" id="L37">  protected String description = &quot;&quot;;</span>
+<span class="nc" id="L38">  protected Integer msg_throttle = 3;</span>
+  private ActionOnUpdate&lt;T&gt; actionOnUpdate;
+
+  public ValueWidget(Comm comm) {
+<span class="nc" id="L42">    super(comm);</span>
+<span class="nc" id="L43">  }</span>
+
+  public ValueWidget() {
+<span class="nc" id="L46">    super();</span>
+<span class="nc" id="L47">  }</span>
+
+  public ValueWidget(Message parent) {
+<span class="nc" id="L50">    super(parent);</span>
+<span class="nc" id="L51">  }</span>
+
+  public T getValue() {
+<span class="nc" id="L54">    return this.value;</span>
+  }
+
+  @Override
+  public void stateRequestHandler() {
+<span class="nc" id="L59">    super.stateRequestHandler();</span>
+<span class="nc" id="L60">    sendUpdate(VALUE, printValue());</span>
+<span class="nc" id="L61">  }</span>
+
+  public void setValue(Object value) {
+<span class="nc" id="L64">    this.value = decorateValue(getValueFromObject(value));</span>
+<span class="nc" id="L65">    sendUpdate(VALUE, printValue());</span>
+<span class="nc" id="L66">  }</span>
+
+  protected Object printValue() {
+<span class="nc" id="L69">    return this.value;</span>
+  }
+
+  protected T decorateValue(T value) {
+<span class="nc" id="L73">    return value;</span>
+  }
+
+  @Override
+  public void updateValue(Object input) {
+<span class="nc" id="L78">    this.value = updateValueFromObject(input);</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">    if (actionOnUpdate != null) {</span>
+<span class="nc" id="L80">      actionOnUpdate.executeAction(this.value);</span>
+    }
+<span class="nc" id="L82">  }</span>
+
+  public void registerActionOnUpdate(ActionOnUpdate&lt;T&gt; actionOnUpdate) {
+<span class="nc" id="L85">    this.actionOnUpdate = actionOnUpdate;</span>
+<span class="nc" id="L86">  }</span>
+
+  public interface ActionOnUpdate&lt;T&gt; {
+    void executeAction(T value);
+  }
+
+  public abstract T getValueFromObject(Object input);
+
+  public T updateValueFromObject(Object input) {
+<span class="nc" id="L95">    return getValueFromObject(input);</span>
+  }
+
+  public Boolean getDisabled() {
+<span class="nc" id="L99">    return disabled;</span>
+  }
+
+  public void setDisabled(Object disabled) {
+<span class="nc" id="L103">    this.disabled = getBoolean(disabled);</span>
+<span class="nc" id="L104">    sendUpdate(DISABLED, disabled);</span>
+<span class="nc" id="L105">  }</span>
+
+  public Boolean getVisible() {
+<span class="nc" id="L108">    return visible;</span>
+  }
+
+  public void setVisible(Object visible) {
+<span class="nc" id="L112">    this.visible = getBoolean(visible);</span>
+<span class="nc" id="L113">    sendUpdate(VISIBLE, visible);</span>
+<span class="nc" id="L114">  }</span>
+
+  public String getDescription() {
+<span class="nc" id="L117">    return description;</span>
+  }
+
+  public void setDescription(Object description) {
+<span class="nc" id="L121">    this.description = getString(description);</span>
+<span class="nc" id="L122">    sendUpdate(DESCRIPTION, description);</span>
+<span class="nc" id="L123">  }</span>
+
+  public Integer getMsg_throttle() {
+<span class="nc" id="L126">    return msg_throttle;</span>
+  }
+
+  public void setMsg_throttle(Object msg_throttle) {
+<span class="nc" id="L130">    this.msg_throttle = getInteger(msg_throttle);</span>
+<span class="nc" id="L131">    sendUpdate(MSG_THROTTLE, msg_throttle);</span>
+<span class="nc" id="L132">  }</span>
+
+  @Override
+  protected HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content) {
+<span class="nc" id="L136">    super.content(content);</span>
+<span class="nc" id="L137">    content.put(DESCRIPTION, this.description);</span>
+<span class="nc" id="L138">    content.put(DISABLED, this.disabled);</span>
+<span class="nc" id="L139">    content.put(VISIBLE, this.visible);</span>
+<span class="nc" id="L140">    content.put(MSG_THROTTLE, this.msg_throttle);</span>
+<span class="nc" id="L141">    return content;</span>
+  }
+
+  public Integer getInteger(Object input) {
+<span class="nc" id="L145">    Integer ret = 0;</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">      if (input instanceof Double) {</span>
+<span class="nc" id="L148">        ret = ((Double) input).intValue();</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">      } else if (input instanceof Integer) {</span>
+<span class="nc" id="L150">        ret = (Integer) input;</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">      } else if (input instanceof String) {</span>
+        try {
+<span class="nc" id="L153">          ret = Integer.parseInt((String) input);</span>
+<span class="nc" id="L154">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L155">        }</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">      } else if (input instanceof Object[]) {</span>
+<span class="nc" id="L157">        Object[] array = (Object[]) input;</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">        if (array.length &gt; 0) {</span>
+<span class="nc" id="L159">          ret = (Integer) getInteger(array[0]);</span>
+        }
+      }
+    }
+<span class="nc" id="L163">    return ret;</span>
+  }
+
+  public Double getDouble(Object input) {
+<span class="nc" id="L167">    Double ret = 0D;</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">      if (input instanceof Integer) {</span>
+<span class="nc" id="L170">        ret = ((Integer) input).doubleValue();</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">      } else if (input instanceof Double) {</span>
+<span class="nc" id="L172">        ret = (Double) input;</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">      } else if (input instanceof String) {</span>
+        try {
+<span class="nc" id="L175">          ret = Double.parseDouble((String) input);</span>
+<span class="nc" id="L176">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L177">        }</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">      } else if (input instanceof BigDecimal) {</span>
+<span class="nc" id="L179">        ret = ((BigDecimal) input).doubleValue();</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">      } else if (input instanceof Object[]) {</span>
+<span class="nc" id="L181">        Object[] array = (Object[]) input;</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        if (array.length &gt; 0) {</span>
+<span class="nc" id="L183">          ret = (Double) getDouble(array[0]);</span>
+        }
+      }
+    }
+<span class="nc" id="L187">    return ret;</span>
+  }
+
+  protected Integer[] getArrayOfInteger(Object input, Integer lowerDefault, Integer upperDefault) {
+<span class="nc" id="L191">    Integer[] ret = new Integer[2];</span>
+<span class="nc" id="L192">    ret[0] = lowerDefault;</span>
+<span class="nc" id="L193">    ret[1] = upperDefault;</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L195" title="All 2 branches missed.">      if (input instanceof Object[]) {</span>
+<span class="nc" id="L196">        Object[] array = (Object[]) input;</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if (array.length == 1) {</span>
+<span class="nc" id="L198">          ret[0] = (Integer) getInteger(array[0]);</span>
+<span class="nc bnc" id="L199" title="All 2 branches missed.">        } else if (array.length &gt; 1) {</span>
+<span class="nc" id="L200">          ret[0] = (Integer) getInteger(array[0]);</span>
+<span class="nc" id="L201">          ret[1] = (Integer) getInteger(array[1]);</span>
+        }
+<span class="nc bnc" id="L203" title="All 2 branches missed.">      } else if (input instanceof Collection&lt;?&gt;) {</span>
+<span class="nc" id="L204">        Collection&lt;?&gt; coll = (Collection&lt;?&gt;) input;</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        if (coll.size() == 1) {</span>
+<span class="nc" id="L206">          ret[0] = (Integer) getInteger(coll.toArray()[0]);</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">        } else if (coll.size() &gt; 1) {</span>
+<span class="nc" id="L208">          ret[0] = (Integer) getInteger(coll.toArray()[0]);</span>
+<span class="nc" id="L209">          ret[1] = (Integer) getInteger(coll.toArray()[1]);</span>
+        }
+<span class="nc" id="L211">      } else {</span>
+<span class="nc" id="L212">        ret[0] = getInteger(input);</span>
+      }
+    }
+<span class="nc" id="L215">    return ret;</span>
+  }
+
+  protected Double[] getArrayOfDouble(Object input, Double lowerDefault, Double upperDefault) {
+<span class="nc" id="L219">    Double[] ret = new Double[2];</span>
+<span class="nc" id="L220">    ret[0] = lowerDefault;</span>
+<span class="nc" id="L221">    ret[1] = upperDefault;</span>
+<span class="nc bnc" id="L222" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">      if (input instanceof Object[]) {</span>
+<span class="nc" id="L224">        Object[] array = (Object[]) input;</span>
+<span class="nc bnc" id="L225" title="All 2 branches missed.">        if (array.length == 1) {</span>
+<span class="nc" id="L226">          ret[0] = (Double) getDouble(array[0]);</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">        } else if (array.length &gt; 1) {</span>
+<span class="nc" id="L228">          ret[0] = (Double) getDouble(array[0]);</span>
+<span class="nc" id="L229">          ret[1] = (Double) getDouble(array[1]);</span>
+        }
+<span class="nc bnc" id="L231" title="All 2 branches missed.">      } else if (input instanceof Collection&lt;?&gt;) {</span>
+<span class="nc" id="L232">        Collection&lt;?&gt; coll = (Collection&lt;?&gt;) input;</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">        if (coll.size() == 1) {</span>
+<span class="nc" id="L234">          ret[0] = (Double) getDouble(coll.toArray()[0]);</span>
+<span class="nc bnc" id="L235" title="All 2 branches missed.">        } else if (coll.size() &gt; 1) {</span>
+<span class="nc" id="L236">          ret[0] = (Double) getDouble(coll.toArray()[0]);</span>
+<span class="nc" id="L237">          ret[1] = (Double) getDouble(coll.toArray()[1]);</span>
+        }
+<span class="nc" id="L239">      } else {</span>
+<span class="nc" id="L240">        ret[0] = getDouble(input);</span>
+      }
+    }
+<span class="nc" id="L243">    return ret;</span>
+  }
+
+  public String getString(Object input) {
+<span class="nc" id="L247">    String ret = &quot;&quot;;</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">      if (input instanceof String) {</span>
+<span class="nc" id="L250">        ret = (String) input;</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">      } else if (input instanceof byte[]) {</span>
+<span class="nc" id="L252">        ret = new String((byte[]) input);</span>
+      } else {
+<span class="nc" id="L254">        ret = input.toString();</span>
+      }
+    }
+<span class="nc" id="L257">    return ret;</span>
+  }
+
+  public String[] getStringArray(Object input) {
+<span class="nc" id="L261">    List&lt;String&gt; ret = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L262" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L263" title="All 2 branches missed.">      if (input instanceof Object[]) {</span>
+<span class="nc" id="L264">        Object[] array = (Object[]) input;</span>
+<span class="nc bnc" id="L265" title="All 2 branches missed.">        for (Object o : array) {</span>
+<span class="nc" id="L266">          ret.add(getString(o));</span>
+        }
+<span class="nc bnc" id="L268" title="All 2 branches missed.">      } else if (input instanceof Collection&lt;?&gt;) {</span>
+<span class="nc" id="L269">        Collection&lt;Object&gt; array = (Collection&lt;Object&gt;) input;</span>
+<span class="nc bnc" id="L270" title="All 2 branches missed.">        for (Object o : array) {</span>
+<span class="nc" id="L271">          ret.add(getString(o));</span>
+<span class="nc" id="L272">        }</span>
+<span class="nc" id="L273">      } else {</span>
+<span class="nc" id="L274">        ret.add(getString(input));</span>
+      }
+    }
+<span class="nc" id="L277">    return ret.stream().toArray(String[]::new);</span>
+  }
+
+  public List&lt;Integer&gt; getIntegerArray(Object input) {
+<span class="nc" id="L281">    List&lt;Integer&gt; ret = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L282" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">      if (input instanceof Object[]) {</span>
+<span class="nc" id="L284">        Object[] array = (Object[]) input;</span>
+<span class="nc bnc" id="L285" title="All 2 branches missed.">        for (Object o : array) {</span>
+<span class="nc" id="L286">          ret.add(getInteger(o));</span>
+        }
+<span class="nc bnc" id="L288" title="All 2 branches missed.">      } else if (input instanceof Collection&lt;?&gt;) {</span>
+<span class="nc" id="L289">        Collection&lt;Integer&gt; array = (Collection&lt;Integer&gt;) input;</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">        for (Object o : array) {</span>
+<span class="nc" id="L291">          ret.add(getInteger(o));</span>
+<span class="nc" id="L292">        }</span>
+<span class="nc" id="L293">      } else {</span>
+<span class="nc" id="L294">        ret.add(getInteger(input));</span>
+      }
+    }
+<span class="nc" id="L297">    return ret;</span>
+  }
+
+  public Boolean getBoolean(Object input) {
+<span class="nc" id="L301">    Boolean ret = false;</span>
+<span class="nc bnc" id="L302" title="All 2 branches missed.">    if (input != null) {</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">      if (input instanceof Boolean) {</span>
+<span class="nc" id="L304">        ret = (Boolean) input;</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">      } else if (input instanceof String) {</span>
+<span class="nc" id="L306">        ret = new Boolean((String) input);</span>
+      }
+    }
+<span class="nc" id="L309">    return ret;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

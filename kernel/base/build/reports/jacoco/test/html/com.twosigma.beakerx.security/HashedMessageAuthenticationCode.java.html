@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HashedMessageAuthenticationCode.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.security</a> &gt; <span class="el_source">HashedMessageAuthenticationCode.java</span></div><h1>HashedMessageAuthenticationCode.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.security;
+
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.apache.commons.codec.binary.Hex;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import static com.twosigma.beakerx.util.Preconditions.checkNotNull;
+
+public class HashedMessageAuthenticationCode {
+
+  private static final String TYPE = &quot;HmacSHA256&quot;;
+  private static final String INVALID_HMAC_EXCEPTION = &quot;Invalid key exception while converting to &quot; + TYPE;
+<span class="nc" id="L37">  private static Logger logger = LoggerFactory.getLogger(HashedMessageAuthenticationCode.class);</span>
+
+  private SecretKeySpec spec;
+
+<span class="nc" id="L41">  public HashedMessageAuthenticationCode(String key) {</span>
+<span class="nc" id="L42">    checkNotNull(key);</span>
+<span class="nc" id="L43">    logger.debug(&quot;Using signing hmac: {}&quot;, key);</span>
+<span class="nc" id="L44">    spec = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), TYPE);</span>
+<span class="nc" id="L45">  }</span>
+
+  public String sign(List&lt;String&gt; msg) {
+<span class="nc" id="L48">    List&lt;byte[]&gt; collect = msg.stream().map(x -&gt; x.getBytes(StandardCharsets.UTF_8)).collect(Collectors.toList());</span>
+<span class="nc" id="L49">    return signBytes(collect);</span>
+  }
+
+  public String signBytes(List&lt;byte[]&gt; msg) {
+    try {
+<span class="nc" id="L54">      final Mac mac = Mac.getInstance(TYPE);</span>
+<span class="nc" id="L55">      mac.init(spec);</span>
+<span class="nc" id="L56">      msg.forEach(it -&gt; mac.update(it));</span>
+<span class="nc" id="L57">      byte[] digest = mac.doFinal();</span>
+<span class="nc" id="L58">      return toHex(digest);</span>
+<span class="nc" id="L59">    } catch (InvalidKeyException e) {</span>
+<span class="nc" id="L60">      throw new RuntimeException(INVALID_HMAC_EXCEPTION, e);</span>
+<span class="nc" id="L61">    } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L62">      throw new RuntimeException(e);</span>
+    }
+  }
+
+  public String toHex(byte[] buffer) {
+<span class="nc" id="L67">    return Hex.encodeHexString(buffer);</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

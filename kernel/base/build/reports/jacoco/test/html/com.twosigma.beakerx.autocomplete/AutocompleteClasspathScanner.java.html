@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AutocompleteClasspathScanner.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.autocomplete</a> &gt; <span class="el_source">AutocompleteClasspathScanner.java</span></div><h1>AutocompleteClasspathScanner.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.autocomplete;
+
+import org.apache.commons.lang3.StringUtils;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.module.ModuleReader;
+import java.lang.module.ResolvedModule;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+
+public class AutocompleteClasspathScanner {
+  protected Map&lt;String,List&lt;String&gt;&gt; packages;
+
+<span class="nc" id="L39">  public AutocompleteClasspathScanner() {</span>
+<span class="nc" id="L40">    packages = new HashMap&lt;String,List&lt;String&gt;&gt;();</span>
+<span class="nc" id="L41">    String classpath = System.getProperty(&quot;java.class.path&quot;);</span>
+<span class="nc" id="L42">    scanClassesFromClasspath(classpath);</span>
+<span class="nc" id="L43">    scanClassesFromModulePath();</span>
+<span class="nc" id="L44">  }</span>
+
+<span class="nc" id="L46">  public AutocompleteClasspathScanner(String classpath) {</span>
+<span class="nc" id="L47">    packages = new HashMap&lt;String,List&lt;String&gt;&gt;();</span>
+<span class="nc" id="L48">    scanClassesFromClasspath(classpath);</span>
+<span class="nc" id="L49">    scanClassesFromModulePath();</span>
+<span class="nc" id="L50">  }</span>
+
+  private void scanClassesFromModulePath() {
+<span class="nc" id="L53">    ModuleLayer.boot().configuration().modules().stream()</span>
+<span class="nc" id="L54">            .map(ResolvedModule::reference)</span>
+<span class="nc" id="L55">            .forEach(mref -&gt; {</span>
+<span class="nc" id="L56">              try (ModuleReader reader = mref.open()) {</span>
+<span class="nc" id="L57">                reader.list().forEach( x -&gt; addClass(x));</span>
+<span class="nc" id="L58">              } catch (IOException ioe) {</span>
+<span class="nc" id="L59">                throw new UncheckedIOException(ioe);</span>
+<span class="nc" id="L60">              }</span>
+<span class="nc" id="L61">            });</span>
+<span class="nc" id="L62">  }</span>
+
+<span class="nc" id="L64">  public Set&lt;String&gt; getPackages() { return packages.keySet(); }</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">  public List&lt;String&gt; getClasses(String p) { if(packages.containsKey(p)) return packages.get(p); return null; }</span>
+
+  private void scanClassesFromClasspath(String classpath) {
+<span class="nc" id="L68">    String[] paths = classpath.split(System.getProperty(&quot;path.separator&quot;));</span>
+
+<span class="nc" id="L70">    String javaHome = System.getProperty(&quot;java.home&quot;);</span>
+<span class="nc" id="L71">    File file = new File(javaHome + File.separator + &quot;lib&quot;);</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">    if (file.exists()) {</span>
+<span class="nc" id="L73">      findClasses(file, file, true);</span>
+    }
+
+<span class="nc bnc" id="L76" title="All 2 branches missed.">    for (String path : paths) {</span>
+<span class="nc" id="L77">      file = new File(path);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">      if (file.exists()) {</span>
+<span class="nc" id="L79">        findClasses(file, file, true);</span>
+      }
+    }
+<span class="nc" id="L82">  }</span>
+
+  private boolean findClasses(File root, File file, boolean includeJars) {
+<span class="nc bnc" id="L85" title="All 4 branches missed.">    if (file!=null &amp;&amp; file.isDirectory()) {</span>
+<span class="nc" id="L86">      File[] lf = file.listFiles();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">      if (lf != null)</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        for (File child : lf) {</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">          if (!findClasses(root, child, includeJars)) {</span>
+<span class="nc" id="L90">            return false;</span>
+          }
+        }
+<span class="nc" id="L93">    } else {</span>
+<span class="nc bnc" id="L94" title="All 4 branches missed.">      if (file.getName().toLowerCase().endsWith(&quot;.jar&quot;) &amp;&amp; includeJars) {</span>
+<span class="nc" id="L95">        JarFile jar = null;</span>
+        try {
+<span class="nc" id="L97">          jar = new JarFile(file);</span>
+<span class="nc" id="L98">        } catch (Exception ex) {</span>
+<span class="nc" id="L99">        }</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if (jar != null) {</span>
+          try {
+<span class="nc" id="L102">            Manifest mf = jar.getManifest();</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">            if(mf != null){</span>
+<span class="nc" id="L104">              String cp = mf.getMainAttributes().getValue(&quot;Class-Path&quot;);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">              if (StringUtils.isNotEmpty(cp)) {</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">                for (String fn : cp.split(&quot; &quot;)) {</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">                  if (!fn.equals(&quot;.&quot;)) {</span>
+<span class="nc" id="L108">                    File child = new File(file.getParent() + System.getProperty(&quot;file.separator&quot;) + fn);</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">                    if (child.getAbsolutePath().equals(jar.getName())) {</span>
+<span class="nc" id="L110">                      continue; //skip bad jars, that contain references to themselves in MANIFEST.MF</span>
+                    }
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                    if (child.exists()) {</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">                      if (!findClasses(root, child, includeJars)) {</span>
+<span class="nc" id="L114">                        return false;</span>
+                      }
+                    }
+                  }
+                }
+              }
+            }
+<span class="nc" id="L121">          }catch (IOException e){</span>
+<span class="nc" id="L122">          }</span>
+
+<span class="nc" id="L124">          Enumeration&lt;JarEntry&gt; entries = jar.entries();</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">          while (entries.hasMoreElements()) {</span>
+<span class="nc" id="L126">            JarEntry entry = entries.nextElement();</span>
+<span class="nc" id="L127">            String name = entry.getName();</span>
+<span class="nc" id="L128">            addClass(name);</span>
+<span class="nc" id="L129">          }</span>
+        }
+<span class="nc" id="L131">      }</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">      else if (file.getName().toLowerCase().endsWith(&quot;.class&quot;)) {</span>
+<span class="nc" id="L133">        String cname = createClassName(root, file);</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if(!cname.contains(&quot;$&quot;)) {</span>
+<span class="nc" id="L135">          int pIndex = cname.lastIndexOf('.');</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">          if(pIndex &gt; 0) {</span>
+<span class="nc" id="L137">            String pname = cname.substring(0, pIndex+1);</span>
+<span class="nc" id="L138">            cname = cname.substring(pIndex);</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            if(!packages.containsKey(pname))</span>
+<span class="nc" id="L140">              packages.put(pname, new ArrayList&lt;String&gt;());</span>
+<span class="nc" id="L141">            packages.get(pname).add(cname);</span>
+          }
+        }
+<span class="nc" id="L144">      } else {</span>
+<span class="nc" id="L145">        examineFile(root,file);</span>
+      }
+    }
+
+<span class="nc" id="L149">    return true;</span>
+  }
+
+  private void addClass(String name) {
+<span class="nc" id="L153">    int extIndex = name.lastIndexOf(&quot;.class&quot;);</span>
+<span class="nc bnc" id="L154" title="All 4 branches missed.">    if (extIndex &gt; 0 &amp;&amp; !name.contains(&quot;$&quot;)) {</span>
+<span class="nc" id="L155">      String cname = name.substring(0, extIndex).replace(&quot;/&quot;, &quot;.&quot;);</span>
+<span class="nc" id="L156">      int pIndex = cname.lastIndexOf('.');</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">      if(pIndex &gt; 0) {</span>
+<span class="nc" id="L158">        String pname = cname.substring(0, pIndex);</span>
+<span class="nc" id="L159">        cname = cname.substring(pIndex+1);</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        if(!packages.containsKey(pname))</span>
+<span class="nc" id="L161">          packages.put(pname, new ArrayList&lt;String&gt;());</span>
+<span class="nc" id="L162">        packages.get(pname).add(cname);</span>
+      }
+    }
+<span class="nc" id="L165">  }</span>
+
+  /*
+   * extension hook for languages that generate classes on the fly
+   */
+  protected void examineFile(File root, File file) {
+
+<span class="nc" id="L172">  }</span>
+
+  private String createClassName(File root, File file) {
+<span class="nc" id="L175">    StringBuffer sb = new StringBuffer();</span>
+<span class="nc" id="L176">    String fileName = file.getName();</span>
+<span class="nc" id="L177">    sb.append(fileName.substring(0, fileName.lastIndexOf(&quot;.class&quot;)));</span>
+<span class="nc" id="L178">    file = file.getParentFile();</span>
+<span class="nc bnc" id="L179" title="All 4 branches missed.">    while (file != null &amp;&amp; !file.equals(root)) {</span>
+<span class="nc" id="L180">      sb.insert(0, '.').insert(0, file.getName());</span>
+<span class="nc" id="L181">      file = file.getParentFile();</span>
+    }
+<span class="nc" id="L183">    return sb.toString();</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

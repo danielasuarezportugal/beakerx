@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImageIconSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.jvm.serialization</a> &gt; <span class="el_source">ImageIconSerializer.java</span></div><h1>ImageIconSerializer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.jvm.serialization;
+
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+
+import javax.swing.ImageIcon;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.twosigma.beakerx.util.Images;
+
+<span class="nc" id="L30">public class ImageIconSerializer extends JsonSerializer&lt;ImageIcon&gt; {</span>
+
+  @Override
+  public void serialize(ImageIcon vi, JsonGenerator jgen, SerializerProvider provider)
+      throws IOException, JsonProcessingException {
+<span class="nc" id="L35">    synchronized (vi) {</span>
+
+<span class="nc" id="L37">      BufferedImage v = new BufferedImage(</span>
+<span class="nc" id="L38">        vi.getIconWidth(),</span>
+<span class="nc" id="L39">        vi.getIconHeight(),</span>
+        BufferedImage.TYPE_INT_RGB);
+<span class="nc" id="L41">      Graphics g = v.createGraphics();</span>
+      // paint the Icon to the BufferedImage.
+<span class="nc" id="L43">      vi.paintIcon(null, g, 0, 0);</span>
+<span class="nc" id="L44">      g.dispose();</span>
+
+<span class="nc" id="L46">      byte [] data = Images.encode(v);</span>
+<span class="nc" id="L47">      jgen.writeStartObject();</span>
+<span class="nc" id="L48">      jgen.writeStringField(&quot;type&quot;,  &quot;ImageIcon&quot;);</span>
+<span class="nc" id="L49">      jgen.writeObjectField(&quot;imageData&quot;, data);</span>
+<span class="nc" id="L50">      jgen.writeNumberField(&quot;width&quot;, v.getWidth());</span>
+<span class="nc" id="L51">      jgen.writeNumberField(&quot;height&quot;, v.getHeight());</span>
+<span class="nc" id="L52">      jgen.writeEndObject();</span>
+<span class="nc" id="L53">    }</span>
+<span class="nc" id="L54">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

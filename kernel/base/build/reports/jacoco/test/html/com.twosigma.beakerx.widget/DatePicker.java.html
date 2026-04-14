@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DatePicker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">DatePicker.java</span></div><h1>DatePicker.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import java.io.Serializable;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+
+public class DatePicker extends ValueWidget&lt;Date&gt; {
+  public static final String VIEW_NAME_VALUE = &quot;DatePickerView&quot;;
+  public static final String MODEL_NAME_VALUE = &quot;DatePickerModel&quot;;
+  public static final String SHOW_TIME = &quot;showTime&quot;;
+  public static final String YYYY_MM_DD = &quot;yyyyMMdd&quot;;
+<span class="nc" id="L29">  public static final SimpleDateFormat SIMPLE_DATE_FORMAT = new SimpleDateFormat(YYYY_MM_DD);</span>
+
+  private Boolean showTime;
+
+  public DatePicker() {
+<span class="nc" id="L34">    super();</span>
+<span class="nc" id="L35">    this.value = null;</span>
+<span class="nc" id="L36">    openComm();</span>
+<span class="nc" id="L37">  }</span>
+
+  @Override
+  public String getModelModuleValue() {
+<span class="nc" id="L41">    return BeakerxWidget.MODEL_MODULE_VALUE;</span>
+  }
+
+  @Override
+  public String getViewModuleValue() {
+<span class="nc" id="L46">    return BeakerxWidget.VIEW_MODULE_VALUE;</span>
+  }
+
+  @Override
+  public void updateValue(Object value) {
+<span class="nc" id="L51">    this.value = getValueFromObject(value);</span>
+<span class="nc" id="L52">  }</span>
+
+  @Override
+  public Date getValueFromObject(Object input) {
+    try {
+<span class="nc" id="L57">      return SIMPLE_DATE_FORMAT.parse((String) input);</span>
+<span class="nc" id="L58">    } catch (ParseException e) {</span>
+<span class="nc" id="L59">      throw new RuntimeException(e);</span>
+    }
+  }
+
+  @Override
+  protected String printValue() {
+<span class="nc bnc" id="L65" title="All 2 branches missed.">    if (this.value == null) {</span>
+<span class="nc" id="L66">      return null;</span>
+    }
+<span class="nc" id="L68">    return SIMPLE_DATE_FORMAT.format(this.value);</span>
+  }
+
+  @Override
+  protected HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content) {
+<span class="nc" id="L73">    super.content(content);</span>
+<span class="nc" id="L74">    content.put(VALUE, this.value);</span>
+<span class="nc" id="L75">    return content;</span>
+  }
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L80">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L85">    return VIEW_NAME_VALUE;</span>
+  }
+
+  public void setShowTime(final Boolean showTime) {
+<span class="nc" id="L89">    this.showTime = showTime;</span>
+<span class="nc" id="L90">    sendUpdate(SHOW_TIME, showTime);</span>
+<span class="nc" id="L91">  }</span>
+
+  public Boolean getShowTime() {
+<span class="nc" id="L94">    return showTime;</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

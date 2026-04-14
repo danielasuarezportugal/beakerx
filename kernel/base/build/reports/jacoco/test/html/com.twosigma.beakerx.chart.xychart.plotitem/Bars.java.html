@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Bars.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.xychart.plotitem</a> &gt; <span class="el_source">Bars.java</span></div><h1>Bars.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.xychart.plotitem;
+
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.chart.Filter;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
+
+<span class="fc" id="L27">public class Bars extends BasedXYGraphics {</span>
+
+<span class="fc" id="L29">  private final static EnumSet&lt;Filter&gt; POSSIBLE_LOD_FILTERS = EnumSet.of(Filter.BAR, Filter.BOX);</span>
+
+  private Number       baseWidth;
+  private List&lt;Number&gt; widths;
+  private Color baseOutlineColor;
+  private List&lt;Color&gt; outlineColors;
+
+  public void setWidth(Number width) {
+<span class="nc" id="L37">    this.baseWidth = width.floatValue();</span>
+<span class="nc" id="L38">  }</span>
+
+  public void setWidth(List&lt;Number&gt; width) {
+<span class="nc" id="L41">    setWidths(width);</span>
+<span class="nc" id="L42">  }</span>
+
+  private void setWidths(List&lt;Number&gt; widths) {
+<span class="nc" id="L45">    this.widths = widths;</span>
+<span class="nc" id="L46">  }</span>
+
+  public Number getWidth() {
+<span class="nc" id="L49">    return this.baseWidth;</span>
+  }
+
+  public List&lt;Number&gt; getWidths() {
+<span class="nc" id="L53">    return this.widths;</span>
+  }
+
+  public void setOutlineColor(Color color) {
+<span class="nc" id="L57">    this.baseOutlineColor = color;</span>
+<span class="nc" id="L58">  }</span>
+
+  public void setOutlineColor(java.awt.Color color) {
+<span class="nc" id="L61">    this.baseOutlineColor = new Color(color);</span>
+<span class="nc" id="L62">  }</span>
+
+  public void setOutlineColor(List&lt;Object&gt; colors) {
+<span class="nc" id="L65">    setOutlineColors(colors);</span>
+<span class="nc" id="L66">  }</span>
+
+  private void setOutlineColors(List&lt;Object&gt; colors) {
+<span class="nc bnc" id="L69" title="All 2 branches missed.">    if (colors != null) {</span>
+<span class="nc" id="L70">      this.outlineColors = new ArrayList&lt;&gt;(colors.size());</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">      for (Object c : colors) {</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (c instanceof Color) {</span>
+<span class="nc" id="L73">          this.outlineColors.add((Color)c);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        } else if (c instanceof java.awt.Color) {</span>
+<span class="nc" id="L75">          this.outlineColors.add(new Color((java.awt.Color) c));</span>
+        } else {
+<span class="nc" id="L77">          throw new IllegalArgumentException(&quot;setColor takes Color or List of Color&quot;);</span>
+        }
+<span class="nc" id="L79">      }</span>
+    } else {
+<span class="nc" id="L81">      this.outlineColors = null;</span>
+    }
+<span class="nc" id="L83">  }</span>
+
+  public Color getOutlineColor() {
+<span class="nc" id="L86">    return this.baseOutlineColor;</span>
+  }
+
+  public List&lt;Color&gt; getOutlineColors() {
+<span class="nc" id="L90">    return this.outlineColors;</span>
+  }
+
+
+  @Override
+  protected EnumSet&lt;Filter&gt; getPossibleFilters() {
+<span class="nc" id="L96">    return POSSIBLE_LOD_FILTERS;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClasspathAddMvnMagicCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.kernel.magic.command.functionality</a> &gt; <span class="el_source">ClasspathAddMvnMagicCommand.java</span></div><h1>ClasspathAddMvnMagicCommand.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.kernel.magic.command.functionality;
+
+import com.twosigma.beakerx.kernel.KernelFunctionality;
+import com.twosigma.beakerx.kernel.Repos;
+import com.twosigma.beakerx.kernel.magic.command.MagicCommandExecutionParam;
+import com.twosigma.beakerx.kernel.magic.command.MavenJarResolver;
+import com.twosigma.beakerx.kernel.magic.command.MavenJarResolver.AddMvnCommandResult;
+import com.twosigma.beakerx.kernel.magic.command.MavenJarResolver.Dependency;
+import com.twosigma.beakerx.kernel.magic.command.PomFactory;
+import com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutcomeItem;
+import com.twosigma.beakerx.kernel.magic.command.outcome.MagicCommandOutput;
+import com.twosigma.beakerx.message.Message;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import static com.twosigma.beakerx.util.Preconditions.checkNotNull;
+import static java.util.Arrays.asList;
+import static java.util.Collections.unmodifiableMap;
+
+public class ClasspathAddMvnMagicCommand extends ClasspathMagicCommand {
+
+  public static final String ADD = &quot;add&quot;;
+  public static final String MVN = &quot;mvn&quot;;
+  public static final String CLASSPATH_ADD_MVN = CLASSPATH + &quot; &quot; + ADD + &quot; &quot; + MVN;
+  public static final String ADD_MVN_FORMAT_ERROR_MESSAGE = &quot;Wrong command format, should be&quot; + CLASSPATH_ADD_MVN + &quot; group name version [type classifier] or &quot; + CLASSPATH_ADD_MVN + &quot; group:name:version[:type:classifier]&quot;;
+
+<span class="nc" id="L43">  public static Map&lt;String, String&gt; DEFAULT_MAVEN_REPOS = unmodifiableMap(new HashMap&lt;String, String&gt;() {{</span>
+<span class="nc" id="L44">    put(&quot;jitpack.io&quot;, &quot;https://jitpack.io&quot;);</span>
+<span class="nc" id="L45">  }});</span>
+
+  private MavenJarResolver.ResolverParams commandParams;
+  private PomFactory pomFactory;
+  private Repos repos;
+
+  public ClasspathAddMvnMagicCommand(MavenJarResolver.ResolverParams commandParams, KernelFunctionality kernel) {
+<span class="nc" id="L52">    super(kernel);</span>
+<span class="nc" id="L53">    this.commandParams = checkNotNull(commandParams);</span>
+<span class="nc" id="L54">    this.pomFactory = new PomFactory();</span>
+<span class="nc" id="L55">    resetRepo();</span>
+<span class="nc" id="L56">  }</span>
+
+  @Override
+  public String getMagicCommandName() {
+<span class="nc" id="L60">    return CLASSPATH_ADD_MVN;</span>
+  }
+
+  @Override
+  public boolean matchCommand(String command) {
+<span class="nc" id="L65">    String[] commandParts = MagicCommandUtils.splitPath(command);</span>
+<span class="nc bnc" id="L66" title="All 8 branches missed.">    return commandParts.length &gt; 3 &amp;&amp; commandParts[0].equals(CLASSPATH) &amp;&amp; commandParts[1].equals(ADD) &amp;&amp; commandParts[2].equals(MVN);</span>
+  }
+
+  @Override
+  public MagicCommandOutcomeItem execute(MagicCommandExecutionParam param) {
+<span class="nc" id="L71">    String command = param.getCommand();</span>
+<span class="nc" id="L72">    Message message = param.getCode().getMessage();</span>
+<span class="nc" id="L73">    return execute(command, message);</span>
+  }
+
+  public MagicCommandOutcomeItem execute(String command, Message message) {
+<span class="nc" id="L77">    String[] split = MagicCommandUtils.splitPath(command);</span>
+<span class="nc bnc" id="L78" title="All 4 branches missed.">    if (!(isGradleFormat(split) || isMavenFormat(split))) {</span>
+<span class="nc" id="L79">      return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, ADD_MVN_FORMAT_ERROR_MESSAGE);</span>
+    }
+<span class="nc" id="L81">    commandParams.setRepos(getRepos().get());</span>
+<span class="nc" id="L82">    MavenJarResolver classpathAddMvnCommand = new MavenJarResolver(commandParams, pomFactory);</span>
+<span class="nc" id="L83">    AddMvnCommandResult result = retrieve(getDependency(split), classpathAddMvnCommand, message);</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">    if (result.isJarRetrieved()) {</span>
+<span class="nc" id="L85">      return handleAddedJars(result.getAddedJarPaths());</span>
+    }
+<span class="nc" id="L87">    return new MagicCommandOutput(MagicCommandOutput.Status.ERROR, result.getErrorMessage());</span>
+  }
+
+  private Dependency getDependency(String[] split) {
+<span class="nc bnc" id="L91" title="All 2 branches missed.">    if (isGradleFormat(split)) {</span>
+<span class="nc" id="L92">      String[] valuesFromGradlePattern = split[3].split(&quot;:&quot;);</span>
+<span class="nc" id="L93">      return Dependency.create((asList(valuesFromGradlePattern)));</span>
+    } else {
+<span class="nc" id="L95">      return Dependency.create(asList(split).subList(3, split.length));</span>
+    }
+  }
+
+  private boolean isMavenFormat(String[] split) {
+<span class="nc bnc" id="L100" title="All 2 branches missed.">    return split.length &gt; 5;</span>
+  }
+
+  private boolean isGradleFormat(String[] split) {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">    if (split.length == 4) {</span>
+<span class="nc" id="L105">      String[] valuesFromGradlePattern = split[3].split(&quot;:&quot;);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">      return valuesFromGradlePattern.length &gt; 2;</span>
+    }
+<span class="nc" id="L108">    return false;</span>
+  }
+
+  private AddMvnCommandResult retrieve(Dependency dependency, MavenJarResolver classpathAddMvnCommand, Message parent) {
+<span class="nc" id="L112">    return classpathAddMvnCommand.retrieve(dependency, parent);</span>
+  }
+
+  public MavenJarResolver.ResolverParams getCommandParams() {
+<span class="nc" id="L116">    return commandParams;</span>
+  }
+
+  public Repos getRepos() {
+<span class="nc" id="L120">    return repos;</span>
+  }
+
+  public String addRepo(String name, String url) {
+<span class="nc" id="L124">    return repos.add(name, url);</span>
+  }
+
+  public void resetRepo() {
+<span class="nc" id="L128">    this.repos = new Repos();</span>
+<span class="nc" id="L129">    DEFAULT_MAVEN_REPOS.entrySet().stream().forEach(x -&gt; repos.add(x.getKey(), x.getValue()));</span>
+<span class="nc" id="L130">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

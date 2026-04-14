@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BeakerXCommRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx</a> &gt; <span class="el_source">BeakerXCommRepository.java</span></div><h1>BeakerXCommRepository.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx;
+
+import com.twosigma.beakerx.kernel.comm.BxComm;
+import com.twosigma.beakerx.kernel.comm.Comm;
+import com.twosigma.beakerx.kernel.comm.TargetNamesEnum;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
+
+public class BeakerXCommRepository implements CommRepository {
+
+  private Map&lt;String, Comm&gt; commMap;
+  private Comm autotranslationComm;
+
+<span class="nc" id="L33">  public BeakerXCommRepository() {</span>
+<span class="nc" id="L34">    this.commMap = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="nc" id="L35">  }</span>
+
+  @Override
+  public Comm getOrCreateAutotranslationComm() {
+<span class="nc bnc" id="L39" title="All 2 branches missed.">    if (autotranslationComm == null) {</span>
+<span class="nc" id="L40">      autotranslationComm = new BxComm(TargetNamesEnum.BEAKER_AUTOTRANSLATION);</span>
+<span class="nc" id="L41">      autotranslationComm.open();</span>
+    }
+<span class="nc" id="L43">    return autotranslationComm;</span>
+  }
+
+  @Override
+  public Comm getCommByTargetName(String targetName) {
+<span class="nc" id="L48">    Stream&lt;Map.Entry&lt;String, Comm&gt;&gt; entryStream = commMap.entrySet().stream().filter(x -&gt; x.getValue().getTargetName().equals(targetName));</span>
+<span class="nc" id="L49">    Optional&lt;Map.Entry&lt;String, Comm&gt;&gt; first = entryStream.findFirst();</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">    if (first.isPresent()) {</span>
+<span class="nc" id="L51">      return first.get().getValue();</span>
+    }
+<span class="nc" id="L53">    return null;</span>
+  }
+
+  @Override
+  public void closeComms() {
+<span class="nc" id="L58">    this.commMap.values().forEach(Comm::close);</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">    if (autotranslationComm != null) {</span>
+<span class="nc" id="L60">      autotranslationComm.close();</span>
+<span class="nc" id="L61">      autotranslationComm = null;</span>
+    }
+<span class="nc" id="L63">  }</span>
+
+  public synchronized boolean isCommPresent(String hash) {
+<span class="nc" id="L66">    return commMap.containsKey(hash);</span>
+  }
+
+  public Set&lt;String&gt; getCommHashSet() {
+<span class="nc" id="L70">    return commMap.keySet();</span>
+  }
+
+  public synchronized void addComm(String hash, Comm commObject) {
+<span class="nc bnc" id="L74" title="All 2 branches missed.">    if (!isCommPresent(hash)) {</span>
+<span class="nc" id="L75">      commMap.put(hash, commObject);</span>
+    }
+<span class="nc" id="L77">  }</span>
+
+  public synchronized Comm getComm(String hash) {
+<span class="nc bnc" id="L80" title="All 2 branches missed.">    return commMap.get(hash != null ? hash : &quot;&quot;);</span>
+  }
+
+  public synchronized void removeComm(String hash) {
+<span class="nc bnc" id="L84" title="All 4 branches missed.">    if (hash != null &amp;&amp; isCommPresent(hash)) {</span>
+<span class="nc" id="L85">      commMap.remove(hash);</span>
+    }
+<span class="nc" id="L87">  }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

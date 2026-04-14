@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Graphics.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart</a> &gt; <span class="el_source">Graphics.java</span></div><h1>Graphics.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart;
+
+import org.apache.commons.lang3.SerializationUtils;
+import org.apache.commons.lang3.StringUtils;
+
+import com.twosigma.beakerx.chart.actions.GraphicsActionListener;
+import com.twosigma.beakerx.chart.actions.GraphicsActionObject;
+import com.twosigma.beakerx.message.Message;
+import com.twosigma.beakerx.mimetype.MIMEContainer;
+
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import static com.twosigma.beakerx.widget.CompiledCodeRunner.runCompiledCode;
+
+public abstract class Graphics implements Serializable, Cloneable {
+
+  private static final long serialVersionUID = -1878979081955090695L;
+
+  private final String uid;
+<span class="fc" id="L39">  private boolean visible = true;</span>
+<span class="fc" id="L40">  private String yAxisName = null;</span>
+  private GraphicsActionListener onClickListener;
+  private String clickTag;
+<span class="fc" id="L43">  private Map&lt;String, GraphicsActionListener&gt; onKeyListeners = new HashMap&lt;String, GraphicsActionListener&gt;();</span>
+<span class="fc" id="L44">  private Map&lt;String, String&gt; keyTags = new HashMap&lt;String, String&gt;();</span>
+
+<span class="fc" id="L46">  public Graphics() {</span>
+<span class="fc" id="L47">    this.uid = UUID.randomUUID().toString();</span>
+<span class="fc" id="L48">  }</span>
+
+  public void setVisible(boolean visible) {
+<span class="nc" id="L51">    this.visible = visible;</span>
+<span class="nc" id="L52">  }</span>
+
+  public Boolean getVisible() {
+<span class="nc" id="L55">    return this.visible;</span>
+  }
+
+  public void setYAxis(String yAxisName) {
+<span class="nc" id="L59">    this.yAxisName = yAxisName;</span>
+<span class="nc" id="L60">  }</span>
+
+  public void setyAxis(String yAxisName) {
+<span class="nc" id="L63">    this.yAxisName = yAxisName;</span>
+<span class="nc" id="L64">  }</span>
+
+  public String getYAxis() {
+<span class="nc" id="L67">    return yAxisName;</span>
+  }
+
+  public String getyAxis() {
+<span class="nc" id="L71">    return getYAxis();</span>
+  }
+
+  public String getUid() {
+<span class="nc" id="L75">    return uid;</span>
+  }
+
+  public boolean hasClickAction() {
+<span class="nc bnc" id="L79" title="All 4 branches missed.">    return onClickListener != null || StringUtils.isNotEmpty(clickTag);</span>
+  }
+
+  public String getClickTag() {
+<span class="nc" id="L83">    return clickTag;</span>
+  }
+
+  public Map&lt;String, String&gt; getKeyTags() {
+<span class="nc" id="L87">    return this.keyTags;</span>
+  }
+
+  public Object[] getKeys() {
+<span class="nc" id="L91">    return this.onKeyListeners.keySet().toArray();</span>
+  }
+
+  public Graphics onClick(GraphicsActionListener onClickListener) {
+<span class="nc" id="L95">    this.onClickListener = onClickListener;</span>
+<span class="nc" id="L96">    return this;</span>
+  }
+
+  public Graphics onClick(String tag) {
+<span class="nc" id="L100">    this.clickTag = tag;</span>
+<span class="nc" id="L101">    return this;</span>
+  }
+
+  public void fireClick(GraphicsActionObject actionObject, Message message) {
+<span class="nc bnc" id="L105" title="All 2 branches missed.">    if (onClickListener != null) {</span>
+<span class="nc" id="L106">      runCompiledCode(</span>
+              message,
+              params -&gt; {
+<span class="nc" id="L109">                GraphicsActionObject ao = (GraphicsActionObject) params[0];</span>
+<span class="nc" id="L110">                ao.setGraphics(this);</span>
+<span class="nc" id="L111">                onClickListener.execute(ao);</span>
+<span class="nc" id="L112">                return MIMEContainer.HIDDEN;</span>
+              },
+              actionObject);
+    }
+<span class="nc" id="L116">  }</span>
+
+  public Graphics onKey(String key, GraphicsActionListener listener) {
+<span class="nc" id="L119">    this.onKeyListeners.put(key, listener);</span>
+<span class="nc" id="L120">    return this;</span>
+  }
+
+  public Graphics onKey(KeyboardCodes key, GraphicsActionListener listener) {
+<span class="nc" id="L124">    this.onKeyListeners.put(key.name(), listener);</span>
+<span class="nc" id="L125">    return this;</span>
+  }
+
+  public Graphics onKey(String key, String tag) {
+<span class="nc" id="L129">    this.keyTags.put(key, tag);</span>
+<span class="nc" id="L130">    return this;</span>
+  }
+
+  public Graphics onKey(KeyboardCodes key, String tag) {
+<span class="nc" id="L134">    this.keyTags.put(key.name(), tag);</span>
+<span class="nc" id="L135">    return this;</span>
+  }
+
+  public void fireOnKey(String key, GraphicsActionObject actionObject, Message message) {
+<span class="nc" id="L139">    GraphicsActionListener listener = onKeyListeners.get(key);</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">    if (listener != null) {</span>
+<span class="nc" id="L141">      runCompiledCode(</span>
+              message,
+              params -&gt; {
+<span class="nc" id="L144">                GraphicsActionListener listener1 = (GraphicsActionListener) params[0];</span>
+<span class="nc" id="L145">                GraphicsActionObject ao = (GraphicsActionObject) params[1];</span>
+<span class="nc" id="L146">                ao.setGraphics(this);</span>
+<span class="nc" id="L147">                listener1.execute(ao);</span>
+<span class="nc" id="L148">                return MIMEContainer.HIDDEN;</span>
+              },
+              listener,
+              actionObject);
+    }
+<span class="nc" id="L153">  }</span>
+
+  @Override
+  public Object clone() throws CloneNotSupportedException {
+<span class="nc" id="L157">    return SerializationUtils.clone(this);</span>
+  }
+
+  abstract public void setColori(Color color);
+
+  abstract public Color getColor();
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

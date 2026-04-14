@@ -1,0 +1,570 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BasicObjectSerializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.jvm.serialization</a> &gt; <span class="el_source">BasicObjectSerializer.java</span></div><h1>BasicObjectSerializer.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.jvm.serialization;
+
+import com.twosigma.beakerx.CodeCell;
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.easyform.EasyForm;
+import com.twosigma.beakerx.jvm.object.BeakerDashboard;
+import com.twosigma.beakerx.jvm.object.CyclingOutputContainerLayoutManager;
+import com.twosigma.beakerx.jvm.object.EvaluationResult;
+import com.twosigma.beakerx.jvm.object.GridOutputContainerLayoutManager;
+import com.twosigma.beakerx.jvm.object.OutputContainer;
+import com.twosigma.beakerx.jvm.object.OutputContainerCell;
+import com.twosigma.beakerx.jvm.object.TabbedOutputContainerLayoutManager;
+import com.twosigma.beakerx.table.TableDisplay;
+import com.twosigma.beakerx.jvm.object.UpdatableEvaluationResult;
+import com.twosigma.beakerx.jvm.object.DashboardLayoutManager;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.lang.reflect.Array;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
+public class BasicObjectSerializer implements BeakerObjectConverter {
+
+  public static final String TYPE_INTEGER = &quot;integer&quot;;
+  public static final String TYPE_LONG = &quot;int64&quot;;
+  public static final String TYPE_BIGINT = &quot;bigint&quot;;
+  public static final String TYPE_DOUBLE = &quot;double&quot;;
+  public static final String TYPE_STRING = &quot;string&quot;;
+  public static final String TYPE_BOOLEAN = &quot;boolean&quot;;
+  public static final String TYPE_TIME = &quot;time&quot;;
+  public static final String TYPE_SELECT = &quot;select&quot;;
+
+<span class="nc" id="L62">  private final static Logger logger = LoggerFactory.getLogger(BasicObjectSerializer.class.getName());</span>
+
+  protected final Map&lt;String, String&gt; types;
+  protected final List&lt;String&gt; knownBeakerTypes;
+  protected final List&lt;ObjectDeserializer&gt; supportedDeserializers;
+  protected final List&lt;ObjectSerializer&gt; supportedSerializers;
+
+  protected final ThreadLocal&lt;Map&lt;String, String&gt;&gt; threadTypes;
+  protected final ThreadLocal&lt;List&lt;ObjectDeserializer&gt;&gt; threadDeserializers;
+  protected final ThreadLocal&lt;List&lt;ObjectSerializer&gt;&gt; threadSerializers;
+
+  protected boolean isListOfPrimitiveTypeMaps(Object o) {
+<span class="nc bnc" id="L74" title="All 2 branches missed.">    if (!(o instanceof Collection&lt;?&gt;))</span>
+<span class="nc" id="L75">      return false;</span>
+<span class="nc" id="L76">    Collection&lt;?&gt; c = (Collection&lt;?&gt;) o;</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">    if (c.isEmpty())</span>
+<span class="nc" id="L78">      return false;</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">    for (Object obj : c) {</span>
+<span class="nc bnc" id="L80" title="All 4 branches missed.">      if (obj != null &amp;&amp; !isPrimitiveTypeMap(obj)) {</span>
+<span class="nc" id="L81">        return false;</span>
+      }
+<span class="nc" id="L83">    }</span>
+<span class="nc" id="L84">    return true;</span>
+  }
+
+  protected boolean isPrimitiveTypeMap(Object o) {
+<span class="nc bnc" id="L88" title="All 2 branches missed.">    if (!(o instanceof Map&lt;?, ?&gt;))</span>
+<span class="nc" id="L89">      return false;</span>
+<span class="nc" id="L90">    Map&lt;?, ?&gt; m = (Map&lt;?, ?&gt;) o;</span>
+
+<span class="nc" id="L92">    Set&lt;?&gt; eset = m.entrySet();</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">    for (Object entry : eset) {</span>
+<span class="nc" id="L94">      Entry&lt;?, ?&gt; e = (Entry&lt;?, ?&gt;) entry;</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">      if (e.getValue() != null &amp;&amp; !isPrimitiveType(e.getValue().getClass().getName()))</span>
+<span class="nc" id="L96">        return false;</span>
+<span class="nc" id="L97">    }</span>
+<span class="nc" id="L98">    return true;</span>
+  }
+
+
+  protected boolean isPrimitiveTypeListOfList(Object o) {
+<span class="nc bnc" id="L103" title="All 2 branches missed.">    if (!(o instanceof Collection&lt;?&gt;))</span>
+<span class="nc" id="L104">      return false;</span>
+<span class="nc" id="L105">    Collection&lt;?&gt; m = (Collection&lt;?&gt;) o;</span>
+<span class="nc" id="L106">    int max = 0;</span>
+
+<span class="nc bnc" id="L108" title="All 2 branches missed.">    for (Object entry : m) {</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">      if (!(entry instanceof Collection&lt;?&gt;))</span>
+<span class="nc" id="L110">        return false;</span>
+<span class="nc" id="L111">      Collection&lt;?&gt; e = (Collection&lt;?&gt;) entry;</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">      for (Object ei : e) {</span>
+<span class="nc bnc" id="L113" title="All 4 branches missed.">        if (ei != null &amp;&amp; !isPrimitiveType(ei.getClass().getName()))</span>
+<span class="nc" id="L114">          return false;</span>
+<span class="nc" id="L115">      }</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">      if (max &lt; e.size())</span>
+<span class="nc" id="L117">        max = e.size();</span>
+<span class="nc" id="L118">    }</span>
+<span class="nc bnc" id="L119" title="All 4 branches missed.">    return max &gt;= 2 &amp;&amp; m.size() &gt;= 2;</span>
+  }
+
+<span class="nc" id="L122">  public BasicObjectSerializer() {</span>
+<span class="nc" id="L123">    types = new HashMap&lt;String, String&gt;();</span>
+<span class="nc" id="L124">    threadDeserializers = new ThreadLocal&lt;List&lt;ObjectDeserializer&gt;&gt;();</span>
+<span class="nc" id="L125">    threadSerializers = new ThreadLocal&lt;List&lt;ObjectSerializer&gt;&gt;();</span>
+<span class="nc" id="L126">    supportedDeserializers = new ArrayList&lt;ObjectDeserializer&gt;();</span>
+<span class="nc" id="L127">    supportedSerializers = new ArrayList&lt;ObjectSerializer&gt;();</span>
+<span class="nc" id="L128">    threadTypes = new ThreadLocal&lt;Map&lt;String, String&gt;&gt;();</span>
+<span class="nc" id="L129">    knownBeakerTypes = new ArrayList&lt;String&gt;();</span>
+
+<span class="nc" id="L131">    addTypeConversion(&quot;java.lang.Boolean&quot;, TYPE_BOOLEAN);</span>
+<span class="nc" id="L132">    addTypeConversion(&quot;java.lang.Byte&quot;, TYPE_INTEGER);</span>
+<span class="nc" id="L133">    addTypeConversion(&quot;java.lang.Character&quot;, TYPE_STRING);</span>
+<span class="nc" id="L134">    addTypeConversion(&quot;java.lang.Double&quot;, TYPE_DOUBLE);</span>
+<span class="nc" id="L135">    addTypeConversion(&quot;java.lang.Enum&quot;, TYPE_SELECT);</span>
+<span class="nc" id="L136">    addTypeConversion(&quot;java.lang.Float&quot;, TYPE_DOUBLE);</span>
+<span class="nc" id="L137">    addTypeConversion(&quot;java.lang.Integer&quot;, TYPE_INTEGER);</span>
+<span class="nc" id="L138">    addTypeConversion(&quot;java.lang.Long&quot;, TYPE_LONG);</span>
+<span class="nc" id="L139">    addTypeConversion(&quot;java.lang.Short&quot;, TYPE_INTEGER);</span>
+<span class="nc" id="L140">    addTypeConversion(&quot;java.lang.String&quot;, TYPE_STRING);</span>
+<span class="nc" id="L141">    addTypeConversion(&quot;java.lang.StringBuffer&quot;, TYPE_STRING);</span>
+<span class="nc" id="L142">    addTypeConversion(&quot;java.lang.StringBuilder&quot;, TYPE_STRING);</span>
+<span class="nc" id="L143">    addTypeConversion(&quot;java.util.Date&quot;, TYPE_TIME);</span>
+<span class="nc" id="L144">    addTypeConversion(&quot;java.util.concurrent.atomic.AtomicInteger&quot;, TYPE_INTEGER);</span>
+<span class="nc" id="L145">    addTypeConversion(&quot;java.util.concurrent.atomic.AtomicLong&quot;, TYPE_INTEGER);</span>
+<span class="nc" id="L146">    addTypeConversion(&quot;java.math.BigDecimal&quot;, TYPE_DOUBLE);</span>
+<span class="nc" id="L147">    addTypeConversion(&quot;java.math.BigInteger&quot;, TYPE_BIGINT);</span>
+<span class="nc" id="L148">    addTypeConversion(&quot;org.codehaus.groovy.runtime.GStringImpl&quot;, TYPE_STRING);</span>
+
+<span class="nc" id="L150">    addTypeSerializer(new PrimitiveTypeSerializer());</span>
+<span class="nc" id="L151">    addTypeSerializer(new ListOfPrimitiveTypeMapsSerializer(this));</span>
+<span class="nc" id="L152">    addTypeSerializer(new PrimitiveTypeListOfListSerializer());</span>
+<span class="nc" id="L153">    addTypeSerializer(new PrimitiveTypeMapSerializer());</span>
+<span class="nc" id="L154">    addTypeSerializer(new ArraySerializer(this));</span>
+<span class="nc" id="L155">    addTypeSerializer(new CollectionSerializer(this));</span>
+<span class="nc" id="L156">    addTypeSerializer(new MapSerializer(this));</span>
+<span class="nc" id="L157">  }</span>
+
+  @Override
+  public String convertType(String tn) {
+<span class="nc bnc" id="L161" title="All 4 branches missed.">    if (threadTypes.get() != null &amp;&amp; threadTypes.get().containsKey(tn))</span>
+<span class="nc" id="L162">      return threadTypes.get().get(tn);</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">    if (types.containsKey(tn))</span>
+<span class="nc" id="L164">      return types.get(tn);</span>
+<span class="nc" id="L165">    return &quot;&quot;;</span>
+  }
+
+  @Override
+  public boolean isPrimitiveType(String tn) {
+<span class="nc bnc" id="L170" title="All 6 branches missed.">    return types.containsKey(tn) || (threadTypes.get() != null &amp;&amp; threadTypes.get().containsKey(tn));</span>
+  }
+
+  @Override
+  public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand)
+          throws IOException {
+
+<span class="nc bnc" id="L177" title="All 2 branches missed.">    if (obj == null) {</span>
+<span class="nc" id="L178">      jgen.writeNull();</span>
+<span class="nc bnc" id="L179" title="All 32 branches missed.">    } else if ((obj instanceof TableDisplay) ||</span>
+            (obj instanceof EvaluationResult) ||
+            (obj instanceof UpdatableEvaluationResult) ||
+            (obj instanceof CodeCell) ||
+            (obj instanceof ImageIcon) ||
+            (obj instanceof Date) ||
+            (obj instanceof BeakerDashboard) ||
+            (obj instanceof BufferedImage) ||
+            (obj instanceof TabbedOutputContainerLayoutManager) ||
+            (obj instanceof GridOutputContainerLayoutManager) ||
+            (obj instanceof CyclingOutputContainerLayoutManager) ||
+            (obj instanceof DashboardLayoutManager) ||
+            (obj instanceof OutputContainerCell) ||
+            (obj instanceof OutputContainer) ||
+            (obj instanceof EasyForm) ||
+            (obj instanceof Color)) {
+<span class="nc" id="L195">      logger.debug(&quot;basic object&quot;);</span>
+<span class="nc" id="L196">      jgen.writeObject(obj);</span>
+    } else
+<span class="nc bnc" id="L198" title="All 4 branches missed.">      return runThreadSerializers(obj, jgen, expand) || runConfiguredSerializers(obj,</span>
+              jgen,
+              expand);
+<span class="nc" id="L201">    return true;</span>
+  }
+
+  public boolean runThreadSerializers(Object obj, JsonGenerator jgen, boolean expand) throws IOException, JsonProcessingException {
+<span class="nc bnc" id="L205" title="All 2 branches missed.">    if (threadSerializers.get() == null)</span>
+<span class="nc" id="L206">      return false;</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">    for (ObjectSerializer s : threadSerializers.get()) {</span>
+      try {
+<span class="nc bnc" id="L209" title="All 4 branches missed.">        if (s.canBeUsed(obj, expand) &amp;&amp; s.writeObject(obj, jgen, expand)) {</span>
+<span class="nc" id="L210">          logger.debug(&quot;used thread serialization&quot;);</span>
+<span class="nc" id="L211">          return true;</span>
+        }
+<span class="nc" id="L213">      } catch (Exception e) {</span>
+<span class="nc" id="L214">        logger.error(&quot;exception in thread serialization&quot;, e);</span>
+<span class="nc" id="L215">      }</span>
+<span class="nc" id="L216">    }</span>
+<span class="nc" id="L217">    return false;</span>
+  }
+
+  public boolean runConfiguredSerializers(Object obj, JsonGenerator jgen, boolean expand) throws IOException, JsonProcessingException {
+<span class="nc bnc" id="L221" title="All 2 branches missed.">    for (ObjectSerializer s : supportedSerializers) {</span>
+<span class="nc bnc" id="L222" title="All 4 branches missed.">      if (s.canBeUsed(obj, expand) &amp;&amp; s.writeObject(obj, jgen, expand))</span>
+<span class="nc" id="L223">        return true;</span>
+<span class="nc" id="L224">    }</span>
+<span class="nc" id="L225">    return false;</span>
+  }
+
+  @Override
+  public Object deserialize(JsonNode n, ObjectMapper mapper) {
+<span class="nc bnc" id="L230" title="All 2 branches missed.">    if (n == null)</span>
+<span class="nc" id="L231">      return null;</span>
+
+<span class="nc" id="L233">    Object obj = null;</span>
+
+<span class="nc bnc" id="L235" title="All 2 branches missed.">    if (threadDeserializers.get() != null) {</span>
+<span class="nc bnc" id="L236" title="All 2 branches missed.">      for (ObjectDeserializer d : threadDeserializers.get()) {</span>
+        try {
+<span class="nc bnc" id="L238" title="All 2 branches missed.">          if (d.canBeUsed(n)) {</span>
+<span class="nc" id="L239">            obj = d.deserialize(n, mapper);</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">            if (obj != null) {</span>
+<span class="nc" id="L241">              logger.debug(&quot;used thread deserialization&quot;);</span>
+<span class="nc" id="L242">              break;</span>
+            }
+          }
+<span class="nc" id="L245">        } catch (Exception e) {</span>
+<span class="nc" id="L246">          logger.error(&quot;exception in thread deserialization&quot;, e);</span>
+<span class="nc" id="L247">          obj = null;</span>
+<span class="nc" id="L248">        }</span>
+<span class="nc" id="L249">      }</span>
+    }
+<span class="nc bnc" id="L251" title="All 2 branches missed.">    if (obj != null)</span>
+<span class="nc" id="L252">      return obj;</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">    for (ObjectDeserializer d : supportedDeserializers) {</span>
+      try {
+<span class="nc bnc" id="L255" title="All 2 branches missed.">        if (d.canBeUsed(n)) {</span>
+<span class="nc" id="L256">          obj = d.deserialize(n, mapper);</span>
+<span class="nc bnc" id="L257" title="All 2 branches missed.">          if (obj != null) {</span>
+<span class="nc" id="L258">            logger.debug(&quot;used custom deserialization&quot;);</span>
+<span class="nc" id="L259">            break;</span>
+          }
+        }
+<span class="nc" id="L262">      } catch (Exception e) {</span>
+<span class="nc" id="L263">        logger.error(&quot;exception in deserialization&quot;, e);</span>
+<span class="nc" id="L264">        obj = null;</span>
+<span class="nc" id="L265">      }</span>
+<span class="nc" id="L266">    }</span>
+
+<span class="nc bnc" id="L268" title="All 2 branches missed.">    if (obj == null) {</span>
+<span class="nc" id="L269">      logger.debug(&quot;using standard deserialization&quot;);</span>
+      try {
+<span class="nc bnc" id="L271" title="All 2 branches missed.">        if (n.isTextual()) {</span>
+<span class="nc" id="L272">          obj = n.textValue();</span>
+        } else {
+<span class="nc" id="L274">          obj = mapper.readValue(n.asText(), Object.class);</span>
+        }
+<span class="nc" id="L276">      } catch (Exception e) {</span>
+<span class="nc" id="L277">        logger.error(&quot;exception in auto deserialization&quot;, e);</span>
+<span class="nc" id="L278">        obj = null;</span>
+<span class="nc" id="L279">      }</span>
+    }
+<span class="nc" id="L281">    return obj;</span>
+  }
+
+
+  /*
+   * (non-Javadoc)
+   * These implement module behavior modification
+   */
+
+  @Override
+  public void addTypeConversion(String from, String to) {
+<span class="nc" id="L292">    types.put(from, to);</span>
+<span class="nc" id="L293">  }</span>
+
+  @Override
+  public void addTypeDeserializer(ObjectDeserializer o) {
+<span class="nc" id="L297">    supportedDeserializers.add(o);</span>
+<span class="nc" id="L298">  }</span>
+
+  @Override
+  public void addTypeSerializer(ObjectSerializer o) {
+<span class="nc" id="L302">    supportedSerializers.add(o);</span>
+<span class="nc" id="L303">  }</span>
+
+  @Override
+  public void addfTypeDeserializer(ObjectDeserializer o) {
+<span class="nc" id="L307">    supportedDeserializers.add(0, o);</span>
+<span class="nc" id="L308">  }</span>
+
+  @Override
+  public void addfTypeSerializer(ObjectSerializer o) {
+<span class="nc" id="L312">    supportedSerializers.add(0, o);</span>
+<span class="nc" id="L313">  }</span>
+
+  /*
+   * (non-Javadoc)
+   * These implement thread specific module behavior modification
+   */
+
+  @Override
+  public void addThreadSpecificTypeConversion(String from, String to) {
+<span class="nc bnc" id="L322" title="All 2 branches missed.">    if (threadTypes.get() == null)</span>
+<span class="nc" id="L323">      threadTypes.set(new HashMap&lt;String, String&gt;());</span>
+<span class="nc" id="L324">    threadTypes.get().put(from, to);</span>
+<span class="nc" id="L325">  }</span>
+
+  @Override
+  public void addThreadSpecificTypeDeserializer(ObjectDeserializer o) {
+<span class="nc bnc" id="L329" title="All 2 branches missed.">    if (threadDeserializers.get() == null)</span>
+<span class="nc" id="L330">      threadDeserializers.set(new ArrayList&lt;ObjectDeserializer&gt;());</span>
+<span class="nc" id="L331">    threadDeserializers.get().add(o);</span>
+<span class="nc" id="L332">  }</span>
+
+  @Override
+  public void addThreadSpecificTypeSerializer(ObjectSerializer o) {
+<span class="nc bnc" id="L336" title="All 2 branches missed.">    if (threadSerializers.get() == null)</span>
+<span class="nc" id="L337">      threadSerializers.set(new ArrayList&lt;ObjectSerializer&gt;());</span>
+<span class="nc" id="L338">    threadSerializers.get().add(o);</span>
+<span class="nc" id="L339">  }</span>
+
+  /*
+   * (non-Javadoc)
+   * These are the default auto-transforming serializers
+   */
+
+<span class="nc" id="L346">  class PrimitiveTypeSerializer implements ObjectSerializer {</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc" id="L350">      return isPrimitiveType(obj.getClass().getName());</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L355">      jgen.writeObject(obj);</span>
+<span class="nc" id="L356">      return true;</span>
+    }
+
+  }
+
+  class ListOfPrimitiveTypeMapsSerializer implements ObjectSerializer {
+    private final BasicObjectSerializer parent;
+
+<span class="nc" id="L364">    public ListOfPrimitiveTypeMapsSerializer(BasicObjectSerializer p) {</span>
+<span class="nc" id="L365">      parent = p;</span>
+<span class="nc" id="L366">    }</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc bnc" id="L370" title="All 4 branches missed.">      return expand &amp;&amp; isListOfPrimitiveTypeMaps(obj);</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L375">      logger.debug(&quot;list of maps&quot;);</span>
+      try {
+        // convert this 'on the fly' to a datatable
+        @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L379">        Collection&lt;Map&lt;String, Object&gt;&gt; co = (Collection&lt;Map&lt;String, Object&gt;&gt;) obj;</span>
+<span class="nc" id="L380">        TableDisplay t = new TableDisplay(co, parent);</span>
+<span class="nc" id="L381">        jgen.writeObject(t);</span>
+<span class="nc" id="L382">        return true;</span>
+<span class="nc" id="L383">      } catch (Exception e) {</span>
+<span class="nc" id="L384">        return false;</span>
+      }
+    }
+  }
+
+<span class="nc" id="L389">  class PrimitiveTypeListOfListSerializer implements ObjectSerializer {</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc bnc" id="L393" title="All 4 branches missed.">      return expand &amp;&amp; isPrimitiveTypeListOfList(obj);</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L398">      logger.debug(&quot;collection of collections&quot;);</span>
+
+<span class="nc" id="L400">      Collection&lt;?&gt; m = (Collection&lt;?&gt;) obj;</span>
+<span class="nc" id="L401">      int max = 0;</span>
+
+<span class="nc bnc" id="L403" title="All 2 branches missed.">      for (Object entry : m) {</span>
+<span class="nc" id="L404">        Collection&lt;?&gt; e = (Collection&lt;?&gt;) entry;</span>
+<span class="nc bnc" id="L405" title="All 2 branches missed.">        if (max &lt; e.size())</span>
+<span class="nc" id="L406">          max = e.size();</span>
+<span class="nc" id="L407">      }</span>
+<span class="nc" id="L408">      List&lt;String&gt; columns = new ArrayList&lt;String&gt;();</span>
+<span class="nc bnc" id="L409" title="All 2 branches missed.">      for (int i = 0; i &lt; max; i++)</span>
+<span class="nc" id="L410">        columns.add(&quot;c&quot; + i);</span>
+<span class="nc" id="L411">      List&lt;List&lt;?&gt;&gt; values = new ArrayList&lt;List&lt;?&gt;&gt;();</span>
+<span class="nc bnc" id="L412" title="All 2 branches missed.">      for (Object entry : m) {</span>
+<span class="nc" id="L413">        Collection&lt;?&gt; e = (Collection&lt;?&gt;) entry;</span>
+<span class="nc" id="L414">        List&lt;Object&gt; l2 = new ArrayList&lt;Object&gt;(e);</span>
+<span class="nc bnc" id="L415" title="All 2 branches missed.">        if (l2.size() &lt; max) {</span>
+<span class="nc bnc" id="L416" title="All 2 branches missed.">          for (int i = l2.size(); i &lt; max; i++)</span>
+<span class="nc" id="L417">            l2.add(null);</span>
+        }
+<span class="nc" id="L419">        values.add(l2);</span>
+<span class="nc" id="L420">      }</span>
+<span class="nc" id="L421">      jgen.writeStartObject();</span>
+<span class="nc" id="L422">      jgen.writeObjectField(&quot;type&quot;, &quot;TableDisplay&quot;);</span>
+<span class="nc" id="L423">      jgen.writeObjectField(&quot;columnNames&quot;, columns);</span>
+<span class="nc" id="L424">      jgen.writeObjectField(&quot;values&quot;, values);</span>
+<span class="nc" id="L425">      jgen.writeObjectField(&quot;subtype&quot;, TableDisplay.MATRIX_SUBTYPE);</span>
+<span class="nc" id="L426">      jgen.writeEndObject();</span>
+<span class="nc" id="L427">      return true;</span>
+    }
+  }
+
+<span class="nc" id="L431">  class PrimitiveTypeMapSerializer implements ObjectSerializer {</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc bnc" id="L435" title="All 4 branches missed.">      return expand &amp;&amp; isPrimitiveTypeMap(obj);</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L440">      logger.debug(&quot;primitive type map&quot;);</span>
+
+<span class="nc" id="L442">      Map&lt;?, ?&gt; m = (Map&lt;?, ?&gt;) obj;</span>
+
+<span class="nc" id="L444">      List&lt;String&gt; columns = new ArrayList&lt;String&gt;();</span>
+<span class="nc" id="L445">      columns.add(&quot;Key&quot;);</span>
+<span class="nc" id="L446">      columns.add(&quot;Value&quot;);</span>
+
+<span class="nc" id="L448">      List&lt;List&lt;?&gt;&gt; values = new ArrayList&lt;List&lt;?&gt;&gt;();</span>
+
+<span class="nc" id="L450">      Set&lt;?&gt; eset = m.entrySet();</span>
+<span class="nc bnc" id="L451" title="All 2 branches missed.">      for (Object entry : eset) {</span>
+<span class="nc" id="L452">        Entry&lt;?, ?&gt; e = (Entry&lt;?, ?&gt;) entry;</span>
+<span class="nc" id="L453">        List&lt;Object&gt; l = new ArrayList&lt;Object&gt;();</span>
+<span class="nc" id="L454">        Object o = e.getKey();</span>
+<span class="nc bnc" id="L455" title="All 2 branches missed.">        l.add(null == o ? &quot;null&quot; : o.toString());</span>
+<span class="nc" id="L456">        l.add(e.getValue());</span>
+<span class="nc" id="L457">        values.add(l);</span>
+<span class="nc" id="L458">      }</span>
+<span class="nc" id="L459">      jgen.writeStartObject();</span>
+<span class="nc" id="L460">      jgen.writeObjectField(&quot;type&quot;, &quot;TableDisplay&quot;);</span>
+<span class="nc" id="L461">      jgen.writeObjectField(&quot;columnNames&quot;, columns);</span>
+<span class="nc" id="L462">      jgen.writeObjectField(&quot;values&quot;, values);</span>
+<span class="nc" id="L463">      jgen.writeObjectField(&quot;subtype&quot;, TableDisplay.DICTIONARY_SUBTYPE);</span>
+<span class="nc" id="L464">      jgen.writeEndObject();</span>
+<span class="nc" id="L465">      return true;</span>
+    }
+  }
+
+  class ArraySerializer implements ObjectSerializer {
+    private final BasicObjectSerializer parent;
+
+<span class="nc" id="L472">    public ArraySerializer(BasicObjectSerializer p) {</span>
+<span class="nc" id="L473">      parent = p;</span>
+<span class="nc" id="L474">    }</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc" id="L478">      return obj.getClass().isArray();</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L483">      logger.debug(&quot;array&quot;);</span>
+      // write out an array of objects.
+<span class="nc" id="L485">      jgen.writeStartArray();</span>
+<span class="nc" id="L486">      final int length = Array.getLength(obj);</span>
+<span class="nc bnc" id="L487" title="All 2 branches missed.">      for (int i = 0; i &lt; length; ++i) {</span>
+<span class="nc" id="L488">        Object o = Array.get(obj, i);</span>
+<span class="nc bnc" id="L489" title="All 2 branches missed.">        if (!parent.writeObject(o, jgen, false)) {</span>
+<span class="nc" id="L490">          jgen.writeObject(o.toString());</span>
+        }
+      }
+<span class="nc" id="L493">      jgen.writeEndArray();</span>
+<span class="nc" id="L494">      return true;</span>
+    }
+  }
+
+  class CollectionSerializer implements ObjectSerializer {
+    private final BasicObjectSerializer parent;
+
+<span class="nc" id="L501">    public CollectionSerializer(BasicObjectSerializer p) {</span>
+<span class="nc" id="L502">      parent = p;</span>
+<span class="nc" id="L503">    }</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc" id="L507">      return obj instanceof Collection&lt;?&gt;;</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L512">      logger.debug(&quot;collection&quot;);</span>
+      // convert this 'on the fly' to an array of objects
+<span class="nc" id="L514">      Collection&lt;?&gt; c = (Collection&lt;?&gt;) obj;</span>
+<span class="nc" id="L515">      jgen.writeStartArray();</span>
+<span class="nc bnc" id="L516" title="All 2 branches missed.">      for (Object o : c) {</span>
+<span class="nc bnc" id="L517" title="All 2 branches missed.">        if (!parent.writeObject(o, jgen, false))</span>
+<span class="nc" id="L518">          jgen.writeObject(o.toString());</span>
+<span class="nc" id="L519">      }</span>
+<span class="nc" id="L520">      jgen.writeEndArray();</span>
+<span class="nc" id="L521">      return true;</span>
+    }
+  }
+
+  class MapSerializer implements ObjectSerializer {
+    private final BasicObjectSerializer parent;
+
+<span class="nc" id="L528">    public MapSerializer(BasicObjectSerializer p) {</span>
+<span class="nc" id="L529">      parent = p;</span>
+<span class="nc" id="L530">    }</span>
+
+    @Override
+    public boolean canBeUsed(Object obj, boolean expand) {
+<span class="nc" id="L534">      return obj instanceof Map&lt;?, ?&gt;;</span>
+    }
+
+    @Override
+    public boolean writeObject(Object obj, JsonGenerator jgen, boolean expand) throws JsonProcessingException, IOException {
+<span class="nc" id="L539">      logger.debug(&quot;generic map&quot;);</span>
+      // convert this 'on the fly' to a map of objects
+<span class="nc" id="L541">      Map&lt;?, ?&gt; m = (Map&lt;?, ?&gt;) obj;</span>
+
+<span class="nc" id="L543">      Set&lt;?&gt; kset = m.keySet();</span>
+<span class="nc bnc" id="L544" title="All 4 branches missed.">      if (kset.size() == 0 || !(kset.iterator().next() instanceof String))</span>
+<span class="nc" id="L545">        jgen.writeObject(obj.toString());</span>
+      else {
+<span class="nc" id="L547">        jgen.writeStartObject();</span>
+<span class="nc bnc" id="L548" title="All 2 branches missed.">        for (Object k : kset) {</span>
+<span class="nc bnc" id="L549" title="All 2 branches missed.">          jgen.writeFieldName((null == k) ? &quot;null&quot; : k.toString());</span>
+<span class="nc bnc" id="L550" title="All 2 branches missed.">          if (!parent.writeObject(m.get(k), jgen, false))</span>
+<span class="nc bnc" id="L551" title="All 2 branches missed.">            jgen.writeObject(m.get(k) != null ? (m.get(k).toString()) : &quot;null&quot;);</span>
+<span class="nc" id="L552">        }</span>
+<span class="nc" id="L553">        jgen.writeEndObject();</span>
+      }
+<span class="nc" id="L555">      return true;</span>
+    }
+  }
+
+  @Override
+  public void addKnownBeakerType(String t) {
+<span class="nc" id="L561">    knownBeakerTypes.add(t);</span>
+<span class="nc" id="L562">  }</span>
+
+  @Override
+  public boolean isKnownBeakerType(String t) {
+<span class="nc" id="L566">    return knownBeakerTypes.contains(t);</span>
+  }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

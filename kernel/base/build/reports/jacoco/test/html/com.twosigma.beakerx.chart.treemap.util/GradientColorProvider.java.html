@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GradientColorProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.chart.treemap.util</a> &gt; <span class="el_source">GradientColorProvider.java</span></div><h1>GradientColorProvider.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package com.twosigma.beakerx.chart.treemap.util;
+
+import com.twosigma.beakerx.chart.Color;
+import com.twosigma.beakerx.chart.treemap.TreeMap;
+import net.sf.jtreemap.swing.TreeMapNode;
+
+
+public class GradientColorProvider extends ColorProvider {
+
+  private java.awt.Color start;
+  private java.awt.Color end;
+
+<span class="nc" id="L29">  public GradientColorProvider(TreeMap treeMap, Color start, Color end) {</span>
+<span class="nc" id="L30">    valueAccessor = treeMap.getValueAccessor();</span>
+
+<span class="nc" id="L32">    this.start = new java.awt.Color(start.getRGB());</span>
+<span class="nc" id="L33">    this.end =   new java.awt.Color(end.getRGB());;</span>
+
+<span class="nc" id="L35">    setValues(treeMap.getRoot());</span>
+<span class="nc" id="L36">  }</span>
+
+  public GradientColorProvider(TreeMap treeMap) {
+<span class="nc" id="L39">    this(treeMap, Color.RED, Color.GREEN);</span>
+<span class="nc" id="L40">  }</span>
+
+
+  @Override
+  public Color getColor(TreeMapNode node) {
+<span class="nc" id="L45">    double value = getValue(node);</span>
+<span class="nc" id="L46">    float result = (float) ((value - minValue) / (maxValue - minValue));</span>
+<span class="nc" id="L47">    return ColorUtils.interpolateColor(start,</span>
+                                       end,
+                                       result);
+  }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

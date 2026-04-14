@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OutputManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">OutputManager.java</span></div><h1>OutputManager.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2018 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import com.twosigma.beakerx.Display;
+import com.twosigma.beakerx.mimetype.MIMEContainer;
+
+import java.util.List;
+
+public final class OutputManager {
+
+<span class="nc" id="L25">  private static OutputManager instance = new OutputManager(</span>
+<span class="nc" id="L26">          WidgetDisplayMethodManager.getInstance(),</span>
+<span class="nc" id="L27">          MIMEDisplayMethodManager.getInstance());</span>
+
+  private WidgetDisplayMethodManager widgetDisplayMethodManager;
+  private MIMEDisplayMethodManager mimeDisplayMethodManager;
+  private Output output;
+  private Output stderr;
+  private Output stdout;
+<span class="nc" id="L34">  private Widget.WidgetDisplayMethodStrategy widgetDisplayMethodStrategy = new WidgetDisplayMethodStrategy();</span>
+<span class="nc" id="L35">  private Display.MIMEContainerDisplayMethodStrategy mimeContainerDisplayMethodStrategy = new MIMEContainerDisplayMethodStrategy();</span>
+
+<span class="nc" id="L37">  private OutputManager(WidgetDisplayMethodManager widgetDisplayMethodManager, MIMEDisplayMethodManager mimeDisplayMethodManager) {</span>
+<span class="nc" id="L38">    this.widgetDisplayMethodManager = widgetDisplayMethodManager;</span>
+<span class="nc" id="L39">    this.mimeDisplayMethodManager = mimeDisplayMethodManager;</span>
+<span class="nc" id="L40">  }</span>
+
+  public static Output setOutput(Output out) {
+<span class="nc" id="L43">    instance.output = out;</span>
+<span class="nc" id="L44">    defineWidgetDisplayMethod();</span>
+<span class="nc" id="L45">    return instance.output;</span>
+  }
+
+  public static Output setStandardError(Output out) {
+<span class="nc" id="L49">    instance.stderr = out;</span>
+<span class="nc" id="L50">    return instance.stderr;</span>
+  }
+
+  public static Output setStandardOutput(Output out) {
+<span class="nc" id="L54">    instance.stdout = out;</span>
+<span class="nc" id="L55">    defineWidgetDisplayMethod();</span>
+<span class="nc" id="L56">    return instance.stdout;</span>
+  }
+
+  public static void clearStderr() {
+<span class="nc bnc" id="L60" title="All 2 branches missed.">    if (instance.stderr != null) {</span>
+<span class="nc" id="L61">      instance.stderr.clearOutput();</span>
+    }
+<span class="nc" id="L63">  }</span>
+
+  public static void clearStdout() {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">    if (instance.stdout != null) {</span>
+<span class="nc" id="L67">      instance.stdout.clearOutput();</span>
+    }
+<span class="nc" id="L69">  }</span>
+
+  public static void clearOutput() {
+<span class="nc bnc" id="L72" title="All 2 branches missed.">    if (instance.output != null) {</span>
+<span class="nc" id="L73">      instance.output.clearOutput();</span>
+    }
+<span class="nc" id="L75">  }</span>
+
+  public static void clear() {
+<span class="nc" id="L78">    clearOutput();</span>
+<span class="nc" id="L79">    clearStdout();</span>
+<span class="nc" id="L80">    clearStderr();</span>
+<span class="nc" id="L81">  }</span>
+
+  public static boolean sendStdout(String s) {
+<span class="nc bnc" id="L84" title="All 4 branches missed.">    if (instance.output != null || instance.stdout != null) {</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">      if (instance.output != null) {</span>
+<span class="nc" id="L86">        instance.output.sendStdout(s);</span>
+      }
+<span class="nc bnc" id="L88" title="All 2 branches missed.">      if (instance.stdout != null) {</span>
+<span class="nc" id="L89">        instance.stdout.sendStdout(s);</span>
+      }
+<span class="nc" id="L91">      return true;</span>
+    }
+<span class="nc" id="L93">    return false;</span>
+  }
+
+  public static boolean sendStderr(String s) {
+<span class="nc bnc" id="L97" title="All 4 branches missed.">    if (instance.output != null || instance.stderr != null) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">      if (instance.output != null) {</span>
+<span class="nc" id="L99">        instance.output.sendStderr(s);</span>
+      }
+<span class="nc bnc" id="L101" title="All 2 branches missed.">      if (instance.stderr != null) {</span>
+<span class="nc" id="L102">        instance.stderr.sendStderr(s);</span>
+      }
+<span class="nc" id="L104">      return true;</span>
+    }
+<span class="nc" id="L106">    return false;</span>
+  }
+
+  private static void defineWidgetDisplayMethod() {
+<span class="nc" id="L110">    Output outputWidget = getOutput();</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">    if (outputWidget == null) {</span>
+<span class="nc" id="L112">      instance.widgetDisplayMethodManager.setDefaultDisplayMethod();</span>
+<span class="nc" id="L113">      instance.mimeDisplayMethodManager.setDefaultDisplayMethod();</span>
+    } else {
+<span class="nc" id="L115">      instance.widgetDisplayMethodManager.defineDisplayMethod(instance.widgetDisplayMethodStrategy);</span>
+<span class="nc" id="L116">      instance.mimeDisplayMethodManager.defineDisplayMethod(instance.mimeContainerDisplayMethodStrategy);</span>
+    }
+<span class="nc" id="L118">  }</span>
+
+  private static Output getOutput() {
+<span class="nc bnc" id="L121" title="All 2 branches missed.">    if (instance.output != null) {</span>
+<span class="nc" id="L122">      return instance.output;</span>
+    }
+<span class="nc bnc" id="L124" title="All 2 branches missed.">    if (instance.stdout != null) {</span>
+<span class="nc" id="L125">      return instance.stdout;</span>
+    }
+<span class="nc" id="L127">    return null;</span>
+  }
+
+<span class="nc" id="L130">  static class WidgetDisplayMethodStrategy implements Widget.WidgetDisplayMethodStrategy {</span>
+    @Override
+    public void display(Widget widget) {
+<span class="nc" id="L133">      getOutput().display(widget);</span>
+<span class="nc" id="L134">    }</span>
+  }
+
+<span class="nc" id="L137">  static class MIMEContainerDisplayMethodStrategy implements Display.MIMEContainerDisplayMethodStrategy {</span>
+    @Override
+    public void display(List&lt;MIMEContainer&gt; mimeContainers) {
+<span class="nc" id="L140">      getOutput().display(mimeContainers);</span>
+<span class="nc" id="L141">    }</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

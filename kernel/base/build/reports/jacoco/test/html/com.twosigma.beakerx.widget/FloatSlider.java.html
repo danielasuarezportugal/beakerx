@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FloatSlider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">base</a> &gt; <a href="index.source.html" class="el_package">com.twosigma.beakerx.widget</a> &gt; <span class="el_source">FloatSlider.java</span></div><h1>FloatSlider.java</h1><pre class="source lang-java linenums">/*
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
+ *
+ *  Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package com.twosigma.beakerx.widget;
+
+import java.io.Serializable;
+import java.util.HashMap;
+
+/**
+ * 
+ * Slider/trackbar of floating values with the specified range.
+ *   Parameters
+ *   ----------
+ *   value : float
+ *       position of the slider
+ *   min : float
+ *       minimal position of the slider
+ *   max : float
+ *       maximal position of the slider
+ *   step : float
+ *       step of the trackbar
+ *   description : str
+ *       name of the slider
+ *   orientation : {'horizontal', 'vertical'}
+ *       default is 'horizontal', orientation of the slider
+ *   readout : {True, False}
+ *       default is True, display the current value of the slider next to it
+ *   readout_format : str
+ *       default is '.2f', specifier for the format function used to represent
+ *       slider value for human consumption, modeled after Python 3's format
+ *       specification mini-language (PEP 3101).
+ *   slider_color : str Unicode color code (eg. '#C13535')
+ *       color of the slider
+ *   color : str Unicode color code (eg. '#C13535')
+ *       color of the value displayed (if readout == True)
+ *
+ */
+public class FloatSlider extends BoundedFloatWidget {
+
+  public static final String VIEW_NAME_VALUE = &quot;FloatSliderView&quot;;
+  public static final String MODEL_NAME_VALUE = &quot;FloatSliderModel&quot;;
+
+  public static final String ORIENTATION = &quot;orientation&quot;;
+  public static final String READOUT = &quot;readout&quot;;
+  public static final String CONTINUOUS_UPDATE = &quot;continuous_update&quot;;
+
+<span class="nc" id="L59">  private String orientation = &quot;horizontal&quot;;</span>
+<span class="nc" id="L60">  private Boolean readOut = true;</span>
+<span class="nc" id="L61">  private Boolean continuous_update = true;</span>
+
+  public FloatSlider() {
+<span class="nc" id="L64">    super();</span>
+<span class="nc" id="L65">    this.style = new SliderStyle();</span>
+<span class="nc" id="L66">    openComm();</span>
+<span class="nc" id="L67">  }</span>
+
+  @Override
+  protected HashMap&lt;String, Object&gt; content(HashMap&lt;String, Object&gt; content) {
+<span class="nc" id="L71">    super.content(content);</span>
+<span class="nc" id="L72">    content.put(CONTINUOUS_UPDATE, this.continuous_update);</span>
+<span class="nc" id="L73">    content.put(ORIENTATION, orientation);</span>
+<span class="nc" id="L74">    content.put(READOUT, this.readOut);</span>
+<span class="nc" id="L75">    content.put(&quot;_range&quot;, false);</span>
+<span class="nc" id="L76">    content.put(&quot;readout_format&quot;, &quot;.2f&quot;);</span>
+<span class="nc" id="L77">    return content;</span>
+  }
+
+  public String getOrientation() {
+<span class="nc" id="L81">    return orientation;</span>
+  }
+
+  public void setOrientation(String orientation) {
+<span class="nc" id="L85">    this.orientation = orientation;</span>
+<span class="nc" id="L86">    sendUpdate(ORIENTATION, orientation);</span>
+<span class="nc" id="L87">  }</span>
+
+  public Boolean getReadOut() {
+<span class="nc" id="L90">    return readOut;</span>
+  }
+
+  public void setReadOut(Object readOut) {
+<span class="nc" id="L94">    this.readOut = getBoolean(readOut);</span>
+<span class="nc" id="L95">    sendUpdate(READOUT, readOut);</span>
+<span class="nc" id="L96">  }</span>
+
+  public Boolean getContinuous_update() {
+<span class="nc" id="L99">    return continuous_update;</span>
+  }
+
+  public void setContinuous_update(Boolean continuous_update) {
+<span class="nc" id="L103">    this.continuous_update = continuous_update;</span>
+<span class="nc" id="L104">    sendUpdate(CONTINUOUS_UPDATE, continuous_update);</span>
+<span class="nc" id="L105">  }</span>
+
+  @Override
+  public String getModelNameValue() {
+<span class="nc" id="L109">    return MODEL_NAME_VALUE;</span>
+  }
+
+  @Override
+  public String getViewNameValue() {
+<span class="nc" id="L114">    return VIEW_NAME_VALUE;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>
