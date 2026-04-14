@@ -1,5 +1,5 @@
 /*
- *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -13,47 +13,55 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-
 package com.twosigma.beakerx.chart;
 
-import org.assertj.core.api.Assertions;
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 public class ChartUtilsTest {
 
   @Test
-  public void callConvertColorsWithAwtColorListParam_shouldReturnBeakerChartColorList() {
-    //when
-    List<Object> outlineColors =
-        ChartUtils.convertColors(
-            Arrays.asList(java.awt.Color.BLACK, java.awt.Color.GREEN),
-            "takes Color or List of Color");
-    //then
-    Assertions.assertThat(outlineColors.get(0) instanceof Color).isTrue();
-    Assertions.assertThat(outlineColors.get(1) instanceof Color).isTrue();
+  public void convertColors_beakerxColors_convertsSuccessfully() {
+    List colors = Arrays.asList(new Color(255, 0, 0), new Color(0, 255, 0));
+    List<Object> result = ChartUtils.convertColors(colors, "error");
+    assertThat(result).hasSize(2);
+    assertThat(result.get(0)).isInstanceOf(Color.class);
   }
 
   @Test
-  public void callConvertColorsWithListOfListParam_shouldReturnBeakerChartColorListOfList() {
-    //given
-    ChartUtils chartUtils = new ChartUtils();
-    //when
-    List<Object> outlineColors =
-        chartUtils.convertColors(Arrays.asList(
-            Arrays.asList(java.awt.Color.BLACK, java.awt.Color.GREEN),
-            Arrays.asList(java.awt.Color.BLACK, java.awt.Color.GREEN)),
-            "takes Color or List of Color");
-    //then
-    Assertions.assertThat(((List)outlineColors.get(0)).get(0) instanceof Color).isTrue();
-    Assertions.assertThat(((List)outlineColors.get(1)).get(0) instanceof Color).isTrue();
+  public void convertColors_awtColors_convertsToBeakerxColors() {
+    List colors = Arrays.asList(java.awt.Color.RED, java.awt.Color.BLUE);
+    List<Object> result = ChartUtils.convertColors(colors, "error");
+    assertThat(result).hasSize(2);
+    assertThat(result.get(0)).isInstanceOf(Color.class);
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void callConvertColorsWithNumberListParam_throwIllegalArgumentException() {
-    //when
-    ChartUtils.convertColors(Arrays.asList(100, 200), "takes Color or List of Color");
+  @Test
+  public void convertColors_nestedList_convertsRecursively() {
+    List innerColors = Arrays.asList(new Color(255, 0, 0));
+    List colors = Arrays.asList(innerColors);
+    List<Object> result = ChartUtils.convertColors(colors, "error");
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0)).isInstanceOf(List.class);
+  }
+
+  @Test
+  public void convertColors_invalidType_throwsException() {
+    List colors = Arrays.asList("not a color");
+    assertThatThrownBy(() -> ChartUtils.convertColors(colors, "custom error"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("custom error");
+  }
+
+  @Test
+  public void convertColors_emptyList_returnsEmptyList() {
+    List colors = Arrays.asList();
+    List<Object> result = ChartUtils.convertColors(colors, "error");
+    assertThat(result).isEmpty();
   }
 }

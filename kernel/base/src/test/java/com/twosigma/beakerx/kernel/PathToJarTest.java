@@ -15,35 +15,58 @@
  */
 package com.twosigma.beakerx.kernel;
 
-import org.assertj.core.api.Assertions;
 import org.junit.Test;
 
-import static com.twosigma.beakerx.KernelExecutionTest.DEMO_JAR;
-import static com.twosigma.beakerx.KernelExecutionTest.DEMO_JAR_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class PathToJarTest {
 
   @Test
-  public void create() throws Exception {
-    //given
-    //when
-    PathToJar pathToJar = new PathToJar(DEMO_JAR);
-    //then
-    assertThat(pathToJar.getPath()).contains(DEMO_JAR_NAME);
+  public void constructor_existingPath_setsPath() {
+    // Use the gradle wrapper jar that definitely exists
+    PathToJar p = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    assertThat(p.getPath()).isNotNull();
+    assertThat(p.getPath()).endsWith("gradle-wrapper.jar");
   }
 
   @Test
-  public void shouldThrowErrorIfPathDoesNotExist() throws Exception {
-    //given
-    //when
-    try {
-      new PathToJar("./invalidPath");
-      fail("Should not create PathToJar with invalid path.");
-    } catch (Exception e) {
-      //then
-      Assertions.assertThat(e.getMessage()).contains("Path does not exist");
-    }
+  public void getUrl_existingPath_returnsUrl() {
+    PathToJar p = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    assertThat(p.getUrl()).isNotNull();
+    assertThat(p.getUrl().toString()).contains("gradle-wrapper.jar");
+  }
+
+  @Test
+  public void constructor_nonExistingPath_throwsException() {
+    assertThatThrownBy(() -> new PathToJar("/nonexistent/path/to.jar"))
+        .isInstanceOf(RuntimeException.class)
+        .hasMessageContaining("Path does not exist");
+  }
+
+  @Test
+  public void constructor_null_throwsException() {
+    assertThatThrownBy(() -> new PathToJar(null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  public void equals_samePath_returnsTrue() {
+    PathToJar p1 = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    PathToJar p2 = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    assertThat(p1).isEqualTo(p2);
+  }
+
+  @Test
+  public void hashCode_samePath_sameHash() {
+    PathToJar p1 = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    PathToJar p2 = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    assertThat(p1.hashCode()).isEqualTo(p2.hashCode());
+  }
+
+  @Test
+  public void toString_isNotNull() {
+    PathToJar p = new PathToJar("/home/ubuntu/repos/beakerx/kernel/gradle/wrapper/gradle-wrapper.jar");
+    assertThat(p.toString()).isNotNull();
   }
 }

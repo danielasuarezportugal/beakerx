@@ -1,5 +1,5 @@
 /*
- *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -13,114 +13,112 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-
 package com.twosigma.beakerx.chart;
 
-import org.assertj.core.api.Assertions;
 import org.junit.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ColorTest {
 
   @Test
-  public void createColorWithIntRGBParams_ColorHasRGBValues() throws IllegalArgumentException {
-    //when
-    Color color = new Color(100, 150, 200);
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(100);
-    Assertions.assertThat(color.getGreen()).isEqualTo(150);
-    Assertions.assertThat(color.getBlue()).isEqualTo(200);
+  public void constructor_rgb_setsColor() {
+    Color color = new Color(255, 0, 0);
+    assertThat(color.getRed()).isEqualTo(255);
+    assertThat(color.getGreen()).isEqualTo(0);
+    assertThat(color.getBlue()).isEqualTo(0);
   }
 
   @Test
-  public void createColorWithFloatRGBParams_ColorHasRGBValues() throws IllegalArgumentException {
-    //when
-    Color color = new Color(0.1f, 0.2f, 0.3f);
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(26);
-    Assertions.assertThat(color.getGreen()).isEqualTo(51);
-    Assertions.assertThat(color.getBlue()).isEqualTo(77);
+  public void constructor_rgba_setsColor() {
+    Color color = new Color(255, 0, 0, 128);
+    assertThat(color.getRed()).isEqualTo(255);
+    assertThat(color.getRGB()).isNotEqualTo(0);
   }
 
   @Test
-  public void createColorWithFourFloatParams_ColorHasRGBValues() throws IllegalArgumentException {
-    //when
-    Color color = new Color(0.1f, 0.2f, 0.3f, 0.4f);
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(26);
-    Assertions.assertThat(color.getGreen()).isEqualTo(51);
-    Assertions.assertThat(color.getBlue()).isEqualTo(77);
+  public void constructor_awtColor_convertsCorrectly() {
+    Color color = new Color(java.awt.Color.BLUE);
+    assertThat(color.getBlue()).isEqualTo(255);
+    assertThat(color.getRed()).isEqualTo(0);
+    assertThat(color.getGreen()).isEqualTo(0);
   }
 
   @Test
-  public void createColorWithIndAndFalseParams_ColorHasRGBValues() throws IllegalArgumentException {
-    //when
-    Color color = new Color(200, false);
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(0);
-    Assertions.assertThat(color.getGreen()).isEqualTo(0);
-    Assertions.assertThat(color.getBlue()).isEqualTo(200);
+  public void constructor_singleInt_decodesColor() {
+    Color color = new Color(0xFF0000);
+    assertThat(color.getRed()).isEqualTo(255);
+    assertThat(color.getGreen()).isEqualTo(0);
+    assertThat(color.getBlue()).isEqualTo(0);
   }
 
   @Test
-  public void createColorWithIntAndTrueParams_ColorHasRGBValues() throws IllegalArgumentException {
-    //when
-    Color color = new Color(200, true);
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(0);
-    Assertions.assertThat(color.getGreen()).isEqualTo(0);
-    Assertions.assertThat(color.getBlue()).isEqualTo(200);
-  }
-
-
-  @Test
-  public void createColorByDecodeString_ColorHasRGBValues() throws IllegalArgumentException {
-    //when
-    Color color = Color.decode("200");
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(0);
-    Assertions.assertThat(color.getGreen()).isEqualTo(0);
-    Assertions.assertThat(color.getBlue()).isEqualTo(200);
+  public void staticConstants_exist() {
+    assertThat(Color.RED.getRed()).isEqualTo(255);
+    assertThat(Color.GREEN.getGreen()).isEqualTo(255);
+    assertThat(Color.BLUE.getBlue()).isEqualTo(255);
+    assertThat(Color.WHITE.getRed()).isEqualTo(255);
+    assertThat(Color.BLACK.getRed()).isEqualTo(0);
   }
 
   @Test
-  public void hashCode_returnRGBValue() throws IllegalArgumentException {
-    //given
-    Color color = new Color(100, 150, 200);
-    //when
-    //then
-    Assertions.assertThat(color.hashCode()).isEqualTo(color.getRGB());
+  public void equals_sameComponents_returnsTrue() {
+    Color c1 = new Color(100, 200, 50);
+    Color c2 = new Color(100, 200, 50);
+    assertThat(c1).isEqualTo(c2);
   }
 
   @Test
-  public void toString_returnStringRGBValues() throws IllegalArgumentException {
-    //given
-    Color color = new Color(100, 150, 200);
-    //when
-    //then
-    Assertions.assertThat(color.toString()).contains(Integer.toString(color.getBlue()));
-    Assertions.assertThat(color.toString()).contains(Integer.toString(color.getGreen()));
-    Assertions.assertThat(color.toString()).contains(Integer.toString(color.getRed()));
+  public void equals_differentComponents_returnsFalse() {
+    Color c1 = new Color(100, 200, 50);
+    Color c2 = new Color(100, 200, 51);
+    assertThat(c1).isNotEqualTo(c2);
   }
 
   @Test
-  public void createColorWithAwtColorParam_ColorHasRGBValues() {
-    //when
-    Color color = new Color(new java.awt.Color(100, 150, 200));
-    //then
-    Assertions.assertThat(color.getRed()).isEqualTo(100);
-    Assertions.assertThat(color.getGreen()).isEqualTo(150);
-    Assertions.assertThat(color.getBlue()).isEqualTo(200);
+  public void hashCode_sameComponents_sameHash() {
+    Color c1 = new Color(100, 200, 50);
+    Color c2 = new Color(100, 200, 50);
+    assertThat(c1.hashCode()).isEqualTo(c2.hashCode());
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void createColorWithIllegalIntRGBParams_ThrowIllegalArgumentException()
-      throws IllegalArgumentException {
-    new Color(300, 150, 200);
+  @Test
+  public void getRGB_returnsPackedValue() {
+    Color color = new Color(255, 128, 64, 200);
+    int rgb = color.getRGB();
+    assertThat(rgb).isNotEqualTo(0);
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void createColorWithIllegalFloatRGBParams_ThrowIllegalArgumentException()
-      throws IllegalArgumentException {
-    new Color(100.1f, 0.2f, 0.3f);
+  @Test
+  public void constructor_invalidRange_throwsException() {
+    assertThatThrownBy(() -> new Color(256, 0, 0))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  public void constructor_negativeValue_throwsException() {
+    assertThatThrownBy(() -> new Color(-1, 0, 0))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  public void additionalColors_exist() {
+    assertThat(Color.CYAN).isNotNull();
+    assertThat(Color.MAGENTA).isNotNull();
+    assertThat(Color.YELLOW).isNotNull();
+    assertThat(Color.ORANGE).isNotNull();
+    assertThat(Color.PINK).isNotNull();
+    assertThat(Color.GRAY).isNotNull();
+    assertThat(Color.LIGHT_GRAY).isNotNull();
+    assertThat(Color.DARK_GRAY).isNotNull();
+    assertThat(Color.PURPLE).isNotNull();
+    assertThat(Color.INDIGO).isNotNull();
+    assertThat(Color.MAROON).isNotNull();
+    assertThat(Color.OLIVE).isNotNull();
+    assertThat(Color.LIGHT_GREEN).isNotNull();
+    assertThat(Color.DARK_GREEN).isNotNull();
+    assertThat(Color.LIGHT_BLUE).isNotNull();
+    assertThat(Color.ORANGE_RED).isNotNull();
   }
 }

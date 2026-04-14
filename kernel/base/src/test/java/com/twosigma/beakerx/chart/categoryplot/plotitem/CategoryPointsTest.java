@@ -1,5 +1,5 @@
 /*
- *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -13,62 +13,92 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-
 package com.twosigma.beakerx.chart.categoryplot.plotitem;
 
 import com.twosigma.beakerx.chart.Color;
 import com.twosigma.beakerx.chart.xychart.plotitem.ShapeType;
-import org.assertj.core.api.Assertions;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class CategoryPointsTest {
 
-  CategoryPoints categoryPoints;
+  private CategoryPoints points;
 
   @Before
-  public void setUp() throws Exception {
-    categoryPoints = new CategoryPoints();
+  public void setUp() {
+    points = new CategoryPoints();
   }
 
   @Test
-  public void createCategoryPointsByEmptyConstructor_hasSizeGreaterThanZero() {
-    //then
-    Assertions.assertThat(categoryPoints.getSize()).isGreaterThan(0);
+  public void defaultSize_is6() {
+    assertThat(points.getSize()).isEqualTo(6.0f);
   }
 
   @Test
-  public void setSizeWithIntegerList_hasSizesLstIsNotEmpty() {
-    //when
-    categoryPoints.setSize(Arrays.asList(new Integer(1), new Integer(2)));
-    //then
-    Assertions.assertThat(categoryPoints.getSizes()).isNotEmpty();
+  public void setSize_number_updatesSize() {
+    points.setSize(10);
+    assertThat(points.getSize()).isEqualTo(10.0f);
   }
 
   @Test
-  public void setShapeWithShapeTypeList_hasShapesListIsNotEmpty() {
-    //when
-    categoryPoints.setShape(Arrays.asList(ShapeType.values()));
-    //then
-    Assertions.assertThat(categoryPoints.getShapes()).isNotEmpty();
+  public void setSize_list_setSizes() {
+    List<Number> sizes = Arrays.asList(5, 10, 15);
+    points.setSize(sizes);
+    assertThat(points.getSizes()).isEqualTo(sizes);
   }
 
   @Test
-  public void setValueWithIntegerArrayParam_hasValueIsNotEmpty() {
-    //when
-    categoryPoints.setValue(new Integer[] {new Integer(1), new Integer(2)});
-    //then
-    Assertions.assertThat(categoryPoints.getValue()).isNotEmpty();
+  public void defaultShape_isDefault() {
+    assertThat(points.getShape()).isEqualTo(ShapeType.DEFAULT);
   }
 
   @Test
-  public void setOutlineColorByAwtColor_hasOutlineColorIsBeakerColor() {
-    //when
-    categoryPoints.setOutlineColor(java.awt.Color.BLUE);
-    //then
-    Assertions.assertThat(categoryPoints.getOutlineColor()).isEqualTo(Color.BLUE);
+  public void setShape_updatesShape() {
+    points.setShape(ShapeType.CIRCLE);
+    assertThat(points.getShape()).isEqualTo(ShapeType.CIRCLE);
   }
 
+  @Test
+  public void setShape_list_setsShapes() {
+    List<ShapeType> shapes = Arrays.asList(ShapeType.CIRCLE, ShapeType.SQUARE);
+    points.setShape(shapes);
+    assertThat(points.getShapes()).isEqualTo(shapes);
+  }
+
+  @Test
+  public void setFill_boolean_setsBaseFill() {
+    points.setFill(true);
+    assertThat(points.getFill()).isTrue();
+  }
+
+  @Test
+  public void setFill_list_setsFills() {
+    List<Boolean> fills = Arrays.asList(true, false, true);
+    points.setFill(fills);
+    assertThat(points.getFills()).isEqualTo(fills);
+  }
+
+  @Test
+  public void setOutlineColor_color_setsOutlineColor() {
+    Color color = new Color(255, 0, 0);
+    points.setOutlineColor(color);
+    assertThat(points.getOutlineColor()).isEqualTo(color);
+  }
+
+  @Test
+  public void setOutlineColor_awtColor_setsOutlineColor() {
+    points.setOutlineColor(java.awt.Color.RED);
+    assertThat(points.getOutlineColor()).isNotNull();
+  }
+
+  @Test
+  public void setOutlineColor_nullList_setsOutlineColorsToNull() {
+    points.setOutlineColor((List<Object>) null);
+    assertThat(points.getOutlineColors()).isNull();
+  }
 }

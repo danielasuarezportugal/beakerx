@@ -1,5 +1,5 @@
 /*
- *  Copyright 2014 TWO SIGMA OPEN SOURCE, LLC
+ *  Copyright 2017 TWO SIGMA OPEN SOURCE, LLC
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -13,52 +13,57 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-
 package com.twosigma.beakerx.chart.categoryplot.plotitem;
 
 import com.twosigma.beakerx.chart.xychart.plotitem.StrokeType;
-import org.assertj.core.api.Assertions;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class CategoryStemsTest {
 
-  CategoryStems categoryStems;
+  private CategoryStems stems;
 
   @Before
-  public void setUp() throws Exception {
-    categoryStems = new CategoryStems();
+  public void setUp() {
+    stems = new CategoryStems();
   }
 
   @Test
-  public void createCategoryStemsByEmptyConstructor_hasWidthGreaterThanZero() {
-    //then
-    Assertions.assertThat(categoryStems.getWidth()).isGreaterThan(0);
+  public void defaultWidth_is1point5() {
+    assertThat(stems.getWidth()).isEqualTo(1.5f);
   }
 
   @Test
-  public void setBaseIntegerListParam_hasBasesListIsNotEmpty() {
-    //when
-    categoryStems.setBase(Arrays.asList(new Integer(1), new Integer(2)));
-    //then
-    Assertions.assertThat(categoryStems.getBases()).isNotEmpty();
+  public void setWidth_updatesWidth() {
+    stems.setWidth(3.0f);
+    assertThat(stems.getWidth()).isEqualTo(3.0f);
   }
 
   @Test
-  public void setStyleWithStrokeTypeListParam_hasStylesListIsNotEmpty() {
-    //when
-    categoryStems.setStyle(Arrays.asList(StrokeType.values()));
-    //then
-    Assertions.assertThat(categoryStems.getStyles()).isNotEmpty();
+  public void defaultStyle_isSolid() {
+    assertThat(stems.getStyle()).isEqualTo(StrokeType.SOLID);
   }
 
   @Test
-  public void setValueWithIntegerArrayParam_hasValueIsNotEmpty() {
-    //when
-    categoryStems.setValue(new Integer[] {new Integer(1), new Integer(2)});
-    //then
-    Assertions.assertThat(categoryStems.getValue()).isNotEmpty();
+  public void setStyle_updatesStyle() {
+    stems.setStyle(StrokeType.DASH);
+    assertThat(stems.getStyle()).isEqualTo(StrokeType.DASH);
+  }
+
+  @Test
+  public void setStyle_list_setsStyles() {
+    List<StrokeType> styles = Arrays.asList(StrokeType.SOLID, StrokeType.DOT);
+    stems.setStyle(styles);
+    assertThat(stems.getStyles()).isEqualTo(styles);
+  }
+
+  @Test
+  public void defaultStyles_isNull() {
+    assertThat(stems.getStyles()).isNull();
   }
 }

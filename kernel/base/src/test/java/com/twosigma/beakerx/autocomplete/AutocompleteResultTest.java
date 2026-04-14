@@ -13,28 +13,57 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-
 package com.twosigma.beakerx.autocomplete;
 
-import org.assertj.core.api.Assertions;
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 public class AutocompleteResultTest {
 
-  public List<String> matches = Arrays.asList("a", "b");
-  public int startIndex = 1;
-
   @Test
-  public void createWithMatchesAndStartIndex_hasMatchesAndStartIndex(){
-    //when
-    AutocompleteResult aResult = new AutocompleteResult(matches, startIndex);
-    //then
-    Assertions.assertThat(aResult.getMatches()).isNotEmpty();
-    Assertions.assertThat(aResult.getMatches().size()).isEqualTo(2);
-    Assertions.assertThat(aResult.getStartIndex()).isEqualTo(startIndex);
+  public void constructor_setsMatchesAndStartIndex() {
+    List<String> matches = Arrays.asList("foo", "bar");
+    AutocompleteResult result = new AutocompleteResult(matches, 5);
+    assertThat(result.getMatches()).isEqualTo(matches);
+    assertThat(result.getStartIndex()).isEqualTo(5);
   }
 
+  @Test
+  public void getMatches_returnsMatches() {
+    List<String> matches = Arrays.asList("abc");
+    AutocompleteResult result = new AutocompleteResult(matches, 0);
+    assertThat(result.getMatches()).hasSize(1);
+    assertThat(result.getMatches().get(0)).isEqualTo("abc");
+  }
+
+  @Test
+  public void equals_sameValues_returnsTrue() {
+    AutocompleteResult r1 = new AutocompleteResult(Arrays.asList("a"), 1);
+    AutocompleteResult r2 = new AutocompleteResult(Arrays.asList("a"), 1);
+    assertThat(r1).isEqualTo(r2);
+  }
+
+  @Test
+  public void equals_differentValues_returnsFalse() {
+    AutocompleteResult r1 = new AutocompleteResult(Arrays.asList("a"), 1);
+    AutocompleteResult r2 = new AutocompleteResult(Arrays.asList("b"), 1);
+    assertThat(r1).isNotEqualTo(r2);
+  }
+
+  @Test
+  public void toString_isNotNull() {
+    AutocompleteResult result = new AutocompleteResult(Arrays.asList("x"), 0);
+    assertThat(result.toString()).isNotNull();
+  }
+
+  @Test
+  public void hashCode_sameValues_sameHash() {
+    AutocompleteResult r1 = new AutocompleteResult(Arrays.asList("a"), 1);
+    AutocompleteResult r2 = new AutocompleteResult(Arrays.asList("a"), 1);
+    assertThat(r1.hashCode()).isEqualTo(r2.hashCode());
+  }
 }

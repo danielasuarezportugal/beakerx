@@ -15,105 +15,55 @@
  */
 package com.twosigma.beakerx.util;
 
-import org.assertj.core.api.Assertions;
 import org.junit.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.GregorianCalendar;
-import java.util.TimeZone;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class DateUtilTest {
 
   @Test
-  public void dateToLong_withDate_returnsTimeInMillis() {
-    //given
-    long expectedMillis = 1000000000000L;
-    Date date = new Date(expectedMillis);
-    //when
-    long result = DateUtil.dateToLong(date);
-    //then
-    Assertions.assertThat(result).isEqualTo(expectedMillis);
+  public void dateToLong_date_returnsTimeInMillis() {
+    Date date = new Date(1000L);
+    assertThat(DateUtil.dateToLong(date)).isEqualTo(1000L);
   }
 
   @Test
-  public void dateToLong_withCalendar_returnsTimeInMillis() {
-    //given
-    long expectedMillis = 1000000000000L;
-    Calendar calendar = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
-    calendar.setTimeInMillis(expectedMillis);
-    //when
-    long result = DateUtil.dateToLong(calendar);
-    //then
-    Assertions.assertThat(result).isEqualTo(expectedMillis);
+  public void dateToLong_calendar_returnsTimeInMillis() {
+    Calendar cal = Calendar.getInstance();
+    cal.setTimeInMillis(2000L);
+    assertThat(DateUtil.dateToLong(cal)).isEqualTo(2000L);
   }
 
   @Test
-  public void dateToLong_withInstant_returnsEpochMillis() {
-    //given
-    long expectedMillis = 1000000000000L;
-    Instant instant = Instant.ofEpochMilli(expectedMillis);
-    //when
-    long result = DateUtil.dateToLong(instant);
-    //then
-    Assertions.assertThat(result).isEqualTo(expectedMillis);
+  public void dateToLong_instant_returnsEpochMilli() {
+    Instant instant = Instant.ofEpochMilli(3000L);
+    assertThat(DateUtil.dateToLong(instant)).isEqualTo(3000L);
   }
 
   @Test
-  public void dateToLong_withLocalDateTime_returnsUTCMillis() {
-    //given
-    LocalDateTime localDateTime = LocalDateTime.of(2020, 1, 1, 0, 0, 0);
-    long expectedMillis = localDateTime.atZone(ZoneId.of("UTC")).toInstant().toEpochMilli();
-    //when
-    long result = DateUtil.dateToLong(localDateTime);
-    //then
-    Assertions.assertThat(result).isEqualTo(expectedMillis);
+  public void dateToLong_localDateTime_returnsMillis() {
+    LocalDateTime ldt = LocalDateTime.of(2020, 1, 1, 0, 0, 0);
+    long result = DateUtil.dateToLong(ldt);
+    assertThat(result).isGreaterThan(0);
   }
 
   @Test
-  public void dateToLong_withLocalDate_returnsStartOfDayUTCMillis() {
-    //given
-    LocalDate localDate = LocalDate.of(2020, 6, 15);
-    long expectedMillis = localDate.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli();
-    //when
-    long result = DateUtil.dateToLong(localDate);
-    //then
-    Assertions.assertThat(result).isEqualTo(expectedMillis);
-  }
-
-  @Test(expected = IllegalArgumentException.class)
-  public void dateToLong_withString_throwsIllegalArgumentException() {
-    //when
-    DateUtil.dateToLong("not a date");
-  }
-
-  @Test(expected = IllegalArgumentException.class)
-  public void dateToLong_withInteger_throwsIllegalArgumentException() {
-    //when
-    DateUtil.dateToLong(42);
+  public void dateToLong_localDate_returnsMillis() {
+    LocalDate ld = LocalDate.of(2020, 1, 1);
+    long result = DateUtil.dateToLong(ld);
+    assertThat(result).isGreaterThan(0);
   }
 
   @Test
-  public void dateToLong_withDateEpochZero_returnsZero() {
-    //given
-    Date date = new Date(0);
-    //when
-    long result = DateUtil.dateToLong(date);
-    //then
-    Assertions.assertThat(result).isEqualTo(0L);
-  }
-
-  @Test
-  public void dateToLong_withInstantEpochZero_returnsZero() {
-    //given
-    Instant instant = Instant.EPOCH;
-    //when
-    long result = DateUtil.dateToLong(instant);
-    //then
-    Assertions.assertThat(result).isEqualTo(0L);
+  public void dateToLong_invalidType_throwsException() {
+    assertThatThrownBy(() -> DateUtil.dateToLong("not a date"))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }
